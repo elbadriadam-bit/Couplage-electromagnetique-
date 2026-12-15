@@ -2,7 +2,7 @@
 
 **Filière :** GSR1 – S1  
 **Module :** M115 – Propagation électromagnétique  
-**Étudiant :** EL BADRI Adam  
+**Étudiant :** EL BADRI ADAM - ELHAJJJ ABIIIIIR
 **Année universitaire :** 2026–2027  
 
 ---
