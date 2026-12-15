@@ -1,2 +1,872 @@
-numpy>=1.26
-matplotlib>=3.8
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaveCouple — Couplage entre guides d'ondes</title>
+<meta name="description" content="Simulation interactive du couplage électromagnétique entre guides d'ondes de sections différentes (GOR / GOC).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1b4d'/%3E%3Cpath d='M6 32c6-18 12-18 18 0s12 18 18 0 8-14 16-6' fill='none' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg0:#030816; --bg1:#071236; --bg2:#0b1b4d;
+  --panel:rgba(12,27,76,.62); --panel2:rgba(22,44,112,.5);
+  --line:rgba(125,170,255,.22); --line2:rgba(125,170,255,.12);
+  --txt:#e8f0ff; --mut:#93a8d8; --dim:#6e84b8;
+  --cyan:#22d3ee; --blue:#60a5fa; --violet:#a78bfa; --pink:#f472b6;
+  --orange:#fb923c; --yellow:#facc15; --green:#34d399; --red:#f87171;
+  --good:#22c55e; --mid:#f59e0b; --bad:#ef4444;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--txt); font:14px/1.55 Inter,system-ui,sans-serif; min-height:100vh;
+  background:
+    radial-gradient(1100px 650px at 8% -8%, rgba(37,99,235,.38), transparent 60%),
+    radial-gradient(900px 600px at 98% 6%, rgba(124,58,237,.30), transparent 55%),
+    radial-gradient(900px 700px at 50% 115%, rgba(8,145,178,.28), transparent 60%),
+    linear-gradient(180deg,#030816,#071236 55%,#050d28);
+  background-attachment:fixed;
+}
+body::before{ /* grille décorative */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:linear-gradient(rgba(120,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.045) 1px,transparent 1px);
+  background-size:44px 44px; mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 78%);
+}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+.mono{font-family:'JetBrains Mono',monospace}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));box-shadow:0 0 12px var(--cyan);transition:width .25s}
+
+/* ---------- en-tête ---------- */
+header.top{position:relative;z-index:2;display:flex;align-items:center;gap:22px;padding:16px 28px;border-bottom:1px solid var(--line2);
+  background:linear-gradient(180deg,rgba(7,18,54,.85),rgba(7,18,54,.35));backdrop-filter:blur(10px);overflow:hidden}
+header.top canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55;z-index:-1}
+.logo{display:flex;align-items:center;gap:14px}
+.logo svg{filter:drop-shadow(0 0 12px rgba(34,211,238,.55))}
+.logo h1{font-size:26px;letter-spacing:.2px;background:linear-gradient(90deg,#67e8f9,#a78bfa 55%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{border:1px solid var(--line);background:rgba(20,40,105,.45);padding:4px 11px;border-radius:99px;font-size:12px;color:#c9d9ff;white-space:nowrap}
+.chip b{color:#fff}
+
+/* ---------- mise en page ---------- */
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:352px minmax(0,1fr);gap:20px;padding:20px 28px 40px;max-width:1900px;margin:0 auto}
+@media(max-width:1100px){.layout{grid-template-columns:1fr;padding:14px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(12px);box-shadow:0 10px 40px rgba(0,5,30,.45), inset 0 1px 0 rgba(255,255,255,.05)}
+aside.controls{position:sticky;top:14px;align-self:start;max-height:calc(100vh - 28px);overflow:auto;padding:18px 18px 12px;scrollbar-width:thin;scrollbar-color:#2a4ba8 transparent}
+@media(max-width:1100px){aside.controls{position:static;max-height:none}}
+.sec{margin-bottom:16px}
+.sec-t{display:flex;align-items:center;gap:8px;font:600 11.5px 'Space Grotesk';letter-spacing:1.4px;text-transform:uppercase;color:var(--cyan);margin:0 0 10px}
+.sec-t::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(15,32,90,.5);
+  color:#b8c9f2;font:600 13px 'Space Grotesk';cursor:pointer;transition:.2s}
+.seg button small{font:400 11px Inter;color:var(--dim)}
+.seg button:hover{border-color:#5b8bff;transform:translateY(-1px)}
+.seg button.on{background:linear-gradient(135deg,#1d4ed8,#7c3aed 60%,#db2777);border-color:transparent;color:#fff;box-shadow:0 6px 24px rgba(99,102,241,.5)}
+.seg button.on small{color:#e0e7ff}
+
+.row{margin-bottom:11px}
+.row.hide{display:none}
+.row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.row-h label{font-size:12.5px;color:#c4d4f7}
+.num{display:flex;align-items:center;gap:5px}
+.num input{width:74px;background:rgba(3,10,40,.7);border:1px solid var(--line);border-radius:8px;color:#fff;padding:3px 6px;text-align:right;font:500 12.5px 'JetBrains Mono';outline:none}
+.num input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+.num span{font-size:11.5px;color:var(--mut);min-width:26px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;outline:none;background:linear-gradient(90deg,#1e40af,#22d3ee 55%,#a78bfa);opacity:.9}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 14px var(--cyan);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 14px var(--cyan);cursor:pointer}
+select,.btn{background:rgba(15,32,90,.6);color:#e8f0ff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:500 12.5px Inter;cursor:pointer;outline:none}
+select{width:100%}
+select:focus{border-color:var(--cyan)}
+.btn{transition:.2s}
+.btn:hover{border-color:#5b8bff;background:rgba(40,70,170,.5)}
+.btn.primary{background:linear-gradient(135deg,#0ea5e9,#7c3aed);border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.15)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:11.5px;padding:5px 9px}
+.hint{font-size:11.5px;color:var(--dim);margin-top:4px}
+.ratio-box{margin-top:2px;padding:10px 12px;border:1px dashed rgba(34,211,238,.4);border-radius:12px;background:rgba(34,211,238,.06)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- zone principale ---------- */
+main{min-width:0;display:flex;flex-direction:column;gap:16px}
+.status-row{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px}
+@media(max-width:1350px){.status-row{grid-template-columns:1fr}}
+.led-card{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.led-card h3{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--cyan)}
+.lamps{display:flex;gap:18px;justify-content:space-between}
+.lamp-w{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:var(--mut);flex:1;text-align:center}
+.lamp{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.75),transparent 34%),var(--c);filter:saturate(.45) brightness(.3);transition:.35s;border:2px solid rgba(255,255,255,.12)}
+.lamp-w.on{color:#fff;font-weight:600}
+.lamp-w.on .lamp{filter:none;box-shadow:0 0 18px var(--c),0 0 52px var(--c);animation:pulse 2.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 28px var(--c),0 0 78px var(--c)}}
+.verdict{font:700 21px 'Space Grotesk';min-height:30px}
+.verdict.good{color:#4ade80}.verdict.mid{color:#fbbf24}.verdict.bad{color:#f87171}.verdict.off{color:var(--mut)}
+.sub{font-size:12.5px;color:#b5c6ee}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{padding:13px 15px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--cyan));box-shadow:0 0 14px var(--c,var(--cyan))}
+.kpi .l{font-size:11.5px;color:var(--mut);letter-spacing:.3px}
+.kpi .v{font:700 25px 'Space Grotesk';margin-top:2px;color:#fff}
+.kpi .v small{font:500 12px Inter;color:var(--mut);margin-left:3px}
+.kpi .s{font-size:11.5px;color:var(--dim);margin-top:1px}
+
+.banner{padding:10px 14px;border-radius:12px;font-size:13px;border:1px solid;display:flex;gap:9px;align-items:flex-start}
+.banner.err{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.5);color:#fecaca}
+.banner.warn{background:rgba(167,139,250,.13);border-color:rgba(167,139,250,.5);color:#ddd6fe}
+.banner.ok{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.4);color:#a7f3d0}
+.banner.info{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.35);color:#a5f3fc}
+
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgba(8,18,56,.6);border:1px solid var(--line2)}
+nav.tabs button{flex:1;min-width:110px;border:0;background:transparent;color:#9fb4e6;padding:10px 12px;border-radius:11px;font:600 13px 'Space Grotesk';cursor:pointer;transition:.2s}
+nav.tabs button:hover{color:#fff;background:rgba(60,100,220,.18)}
+nav.tabs button.on{color:#fff;background:linear-gradient(135deg,rgba(14,165,233,.85),rgba(124,58,237,.85));box-shadow:0 6px 22px rgba(99,102,241,.45)}
+section.tab{display:none}
+section.tab.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1300px){.grid2{grid-template-columns:1fr}}
+.pad{padding:16px 18px}
+.card h3.t{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h3.t i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--cyan));box-shadow:0 0 10px var(--c,var(--cyan))}
+.plot{width:100%}
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+table.tb th{font:600 11.5px 'Space Grotesk';letter-spacing:.8px;text-transform:uppercase;color:var(--cyan);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+table.tb td{padding:7px 8px;border-bottom:1px solid var(--line2);color:#dbe7ff}
+table.tb td:first-child{color:#aebfea}
+table.tb td.n{font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right}
+table.tb tr:hover td{background:rgba(60,100,220,.09)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600}
+.badge.ok{background:rgba(52,211,153,.18);color:#6ee7b7}.badge.warn{background:rgba(167,139,250,.2);color:#c4b5fd}.badge.err{background:rgba(248,113,113,.2);color:#fca5a5}
+.pbar{display:flex;height:34px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#050c33}
+.pbar div{display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono';color:#041030;white-space:nowrap;overflow:hidden;transition:width .5s}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cut{display:flex;flex-wrap:wrap;gap:6px}
+.cut span{font:500 11.5px 'JetBrains Mono';padding:3px 8px;border-radius:8px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.28);color:#a5f3fc}
+.cut span.f{background:rgba(250,204,21,.13);border-color:rgba(250,204,21,.45);color:#fde68a}
+.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 16px;margin-bottom:14px}
+.toolbar .grp{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#c4d4f7}
+.toolbar input[type=range]{width:130px}
+.pill{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pill button{border:0;background:rgba(15,32,90,.5);color:#b8c9f2;padding:6px 12px;font:600 12px Inter;cursor:pointer}
+.pill button.on{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff}
+.note{font-size:12px;color:var(--dim)}
+.spin{position:relative}
+.spin.busy::after{content:"Calcul en cours…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,12,45,.62);border-radius:var(--r);color:#a5f3fc;font:600 14px 'Space Grotesk';z-index:5;backdrop-filter:blur(2px)}
+#toast{position:fixed;right:18px;bottom:18px;z-index:100;max-width:420px;display:none}
+.theory h3{font-size:16px;margin:20px 0 8px;color:#fff}
+.theory h3 span{color:var(--cyan)}
+.theory p,.theory li{color:#cfdcfb}
+.theory ul{padding-left:20px;margin:6px 0}
+.theory .eq{overflow-x:auto;padding:4px 0}
+.theory code{font-family:'JetBrains Mono';font-size:12.5px;background:rgba(34,211,238,.1);padding:1px 6px;border-radius:6px;color:#a5f3fc}
+footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:12px;padding:6px 0 26px}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<header class="top">
+  <canvas id="wave"></canvas>
+  <div class="logo">
+    <svg width="46" height="46" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".6" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="#0b1b4d" stroke="url(#lg)" stroke-width="2.5"/>
+      <path d="M7 32c5-17 10-17 15 0s10 17 15 0 8-13 20-4" fill="none" stroke="url(#lg)" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M26 14v36" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 4"/></svg>
+    <div><h1>WaveCouple</h1><small>Couplage électromagnétique entre guides d'ondes de sections différentes</small></div>
+  </div>
+  <div class="chips">
+    <span class="chip">Module <b>M115</b> · Propagation électromagnétique</span>
+    <span class="chip">GSR1 – S1 · <b>2026–2027</b></span>
+    <span class="chip">Raccordement modal + modes évanescents</span>
+  </div>
+</header>
+
+<div class="layout">
+<!-- ================= PANNEAU DE COMMANDE ================= -->
+<aside class="card controls">
+  <div class="sec">
+    <h2 class="sec-t">Type de guide</h2>
+    <div class="seg">
+      <button id="bt-GOR" class="on" data-type="GOR">
+        <svg width="40" height="26" viewBox="0 0 40 26"><rect x="3" y="3" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>GOR – GOR<small>rectangulaires · TE₁₀</small></button>
+      <button id="bt-GOC" data-type="GOC">
+        <svg width="40" height="26" viewBox="0 0 40 26"><circle cx="20" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>GOC – GOC<small>circulaires · TE₁₁</small></button>
+    </div>
+  </div>
+  <div class="sec"><h2 class="sec-t">Fréquence</h2><div id="ctl-f"></div>
+    <div class="two"><button class="btn" id="btn-center">Centrer dans la bande</button><button class="btn" id="btn-fc2">f = 1,15 · fc₂</button></div>
+    <div class="hint" id="f-hint"></div>
+  </div>
+  <div class="sec"><h2 class="sec-t">Guide 1 (entrée)</h2><div id="ctl-g1"></div></div>
+  <div class="sec"><h2 class="sec-t">Guide 2 (sortie)</h2><div id="ctl-g2"></div>
+    <div class="ratio-box"><div id="ctl-rho"></div></div>
+  </div>
+  <div class="sec"><h2 class="sec-t">Précision du modèle</h2>
+    <select id="level">
+      <option value="1">1 · Mode fondamental seul (sans évanescents)</option>
+      <option value="2">2 · Rapide</option>
+      <option value="3" selected>3 · Standard</option>
+      <option value="4">4 · Précis (plus lent)</option>
+    </select>
+    <div class="hint" id="modes-hint"></div>
+  </div>
+  <div class="sec"><h2 class="sec-t">Seuils des voyants (ROS)</h2>
+    <div class="two">
+      <div class="row"><div class="row-h"><label>Bon ≤</label></div><div class="num"><input type="number" id="ros-bon" value="1.5" min="1.01" max="5" step="0.05"></div></div>
+      <div class="row"><div class="row-h"><label>Moyen ≤</label></div><div class="num"><input type="number" id="ros-moy" value="3" min="1.1" max="20" step="0.1"></div></div>
+    </div>
+    <div class="hint">Au-delà du seuil « moyen » : mauvais couplage. Justification dans l'onglet « Modèle &amp; validation ».</div>
+  </div>
+  <div class="sec"><h2 class="sec-t">Exemples</h2>
+    <div class="presets" id="presets"></div>
+  </div>
+</aside>
+
+<!-- ================= ZONE PRINCIPALE ================= -->
+<main>
+  <div class="status-row">
+    <div class="card led-card">
+      <h3>Qualité du couplage</h3>
+      <div class="lamps">
+        <div class="lamp-w" id="lw-good" style="--c:var(--good)"><div class="lamp"></div>Bon</div>
+        <div class="lamp-w" id="lw-mid" style="--c:var(--mid)"><div class="lamp"></div>Moyen</div>
+        <div class="lamp-w" id="lw-bad" style="--c:var(--bad)"><div class="lamp"></div>Mauvais</div>
+      </div>
+      <div class="verdict off" id="verdict">—</div>
+      <div class="sub" id="verdict-sub"></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div id="banners" style="display:flex;flex-direction:column;gap:8px"></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="on" data-tab="synth">Synthèse</button>
+    <button data-tab="fields">Champs &amp; animation</button>
+    <button data-tab="curves">Courbes</button>
+    <button data-tab="map">Carte 2D</button>
+    <button data-tab="compare">GOR vs GOC</button>
+    <button data-tab="theory">Modèle &amp; validation</button>
+  </nav>
+
+  <!-- ---- Synthèse ---- -->
+  <section class="tab on" id="tab-synth">
+    <div class="grid2">
+      <div class="card pad"><h3 class="t" style="--c:var(--cyan)"><i></i>Grandeurs physiques des guides</h3><div id="tb-guides"></div></div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card pad"><h3 class="t" style="--c:var(--orange)"><i></i>Bilan de puissance</h3><div id="pbar"></div></div>
+        <div class="card pad"><h3 class="t" style="--c:var(--violet)"><i></i>Coefficients de réflexion et de transmission</h3><div id="tb-scat"></div></div>
+        <div class="card pad"><h3 class="t" style="--c:var(--yellow)"><i></i>Premières fréquences de coupure</h3><div id="cuts"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---- Champs ---- -->
+  <section class="tab" id="tab-fields">
+    <div class="card toolbar">
+      <div class="grp">Plan longitudinal
+        <div class="pill" id="pl-plane"><button data-v="H" class="on">Plan H</button><button data-v="E">Plan E</button></div></div>
+      <div class="grp">Affichage
+        <div class="pill" id="pl-view"><button data-v="inst" class="on">E instantané</button><button data-v="mod">Module |E|</button></div></div>
+      <div class="grp"><button class="btn primary" id="btn-play">▶ Animer</button>
+        vitesse <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"></div>
+      <div class="grp">ωt <input type="range" id="phase" min="0" max="360" step="1" value="0"><span class="mono" id="phase-lbl">0°</span></div>
+      <div class="grp">z₁ <input type="range" id="z1" min="0" max="40" step="0.5" value="0"><span class="mono" id="z1-lbl">0 mm</span></div>
+      <div class="grp">z₂ <input type="range" id="z2" min="0" max="40" step="0.5" value="0"><span class="mono" id="z2-lbl">0 mm</span></div>
+      <label class="grp"><input type="checkbox" id="smooth" checked> Lissage de Gibbs (affichage)</label>
+    </div>
+    <div class="card pad spin" id="sp-fields">
+      <h3 class="t" style="--c:var(--cyan)"><i></i><span id="t-long">Champ électrique dans un plan longitudinal</span></h3>
+      <div id="pl-long" class="plot" style="height:360px"></div>
+      <div class="note">Les guides sont dessinés en traits clairs, la jonction est en z = 0. Échelle verticale dilatée. E normalisé par le maximum du mode incident.</div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card pad"><h3 class="t" style="--c:var(--orange)"><i></i><span id="t-e1"></span></h3><div id="pl-e1" class="plot" style="height:330px"></div></div>
+      <div class="card pad"><h3 class="t" style="--c:var(--orange)"><i></i><span id="t-e2"></span></h3><div id="pl-e2" class="plot" style="height:330px"></div></div>
+      <div class="card pad"><h3 class="t" style="--c:var(--pink)"><i></i><span id="t-h1"></span></h3><div id="pl-h1" class="plot" style="height:330px"></div></div>
+      <div class="card pad"><h3 class="t" style="--c:var(--pink)"><i></i><span id="t-h2"></span></h3><div id="pl-h2" class="plot" style="height:330px"></div></div>
+    </div>
+    <div class="note" style="margin-top:8px">Couleur : module du champ transverse. Flèches : direction et amplitude instantanées (phase ωt). Les pointillés blancs sur le guide 1 montrent l'ouverture commune (section du guide 2).</div>
+  </section>
+
+  <!-- ---- Courbes ---- -->
+  <section class="tab" id="tab-curves">
+    <div id="favorable" style="margin-bottom:14px"></div>
+    <div class="grid2 spin" id="sp-curves">
+      <div class="card pad"><div id="c-f1" class="plot" style="height:340px"></div></div>
+      <div class="card pad"><div id="c-r1" class="plot" style="height:340px"></div></div>
+      <div class="card pad"><div id="c-f2" class="plot" style="height:300px"></div></div>
+      <div class="card pad"><div id="c-r2" class="plot" style="height:300px"></div></div>
+      <div class="card pad"><div id="c-f3" class="plot" style="height:300px"></div></div>
+      <div class="card pad"><div id="c-r3" class="plot" style="height:300px"></div></div>
+    </div>
+    <div class="note" style="margin-top:8px">Zones teintées — gris : guide 1 coupé · rouge : fondamental coupé dans le guide 2 · violet : domaine multimode (un mode supérieur peut se propager). Courbes pointillées : modèle « fondamental seul » (sans modes évanescents). Courbes en ρ : le guide 2 garde son facteur de forme ; seule sa section S₂ = ρ·S₁ varie.</div>
+  </section>
+
+  <!-- ---- Carte 2D ---- -->
+  <section class="tab" id="tab-map">
+    <div class="card toolbar">
+      <div class="grp">Grandeur
+        <div class="pill" id="pl-mapmode"><button data-v="T" class="on">Puissance transmise</button><button data-v="G">|Γ|</button><button data-v="ROS">ROS</button><button data-v="Z">Zones de couplage</button></div></div>
+      <div class="grp">ρ de <input type="number" id="rmin" value="0.2" step="0.05" min="0.05" max="3" style="width:64px" class="mono"> à <input type="number" id="rmax" value="2.5" step="0.1" min="0.3" max="5" style="width:64px" class="mono"></div>
+      <div class="grp"><button class="btn" id="btn-map">Recalculer</button></div>
+      <span class="note">Clic sur la carte = fixer f et ρ.</span>
+    </div>
+    <div class="card pad spin" id="sp-map"><div id="c-map" class="plot" style="height:560px"></div>
+      <div class="note">Traits blancs pointillés : limites des régimes (coupure, multimode). Traits pleins : seuils des voyants « bon » et « moyen » traduits en puissance transmise. ★ = point de fonctionnement actuel.</div></div>
+  </section>
+
+  <!-- ---- Comparaison ---- -->
+  <section class="tab" id="tab-compare">
+    <div class="banner info" style="margin-bottom:14px"><span>ℹ</span><span id="cmp-note">Comparaison à armes égales : même fréquence f, même fréquence de coupure du fondamental du guide 1, même rapport de sections ρ (guide 2 homothétique du guide 1).</span></div>
+    <div class="grid2 spin" id="sp-compare">
+      <div class="card pad"><div id="c-cmp1" class="plot" style="height:340px"></div></div>
+      <div class="card pad"><div id="c-cmp2" class="plot" style="height:340px"></div></div>
+    </div>
+    <div class="card pad" style="margin-top:16px"><h3 class="t" style="--c:var(--pink)"><i></i>Performances au point de fonctionnement</h3><div id="tb-cmp"></div></div>
+  </section>
+
+  <!-- ---- Théorie & validation ---- -->
+  <section class="tab" id="tab-theory">
+    <div class="grid2">
+      <div class="card pad theory">
+        <h3 style="margin-top:0"><span>1 ·</span> Hypothèses</h3>
+        <ul>
+          <li>Guides parfaitement conducteurs, remplis d'air ($\varepsilon_r=\mu_r=1$), sans pertes ; régime harmonique $e^{j\omega t}$.</li>
+          <li>Guides coaxiaux, discontinuité brusque dans le plan $z=0$ ; bride métallique infinie.</li>
+          <li>Excitation par le mode fondamental : $\mathrm{TE}_{10}$ (GOR) ou $\mathrm{TE}_{11}$ (GOC) ; domaine monomode visé.</li>
+        </ul>
+        <h3><span>2 ·</span> Modes de propagation</h3>
+        <div class="eq">$$f_c^{(mn)}=\frac c2\sqrt{\Big(\tfrac ma\Big)^2+\Big(\tfrac nb\Big)^2}\quad(\text{GOR}),\qquad f_c^{\mathrm{TE}_{11}}=\frac{c\,p'_{11}}{2\pi R},\ p'_{11}=1{,}8412\quad(\text{GOC})$$</div>
+        <div class="eq">$$\beta=\sqrt{k_0^2-k_c^2},\quad \lambda_g=\frac{2\pi}{\beta},\quad Z_{TE}=\eta_0\frac{k_0}{\beta},\quad Z_{TM}=\eta_0\frac{\beta}{k_0}$$</div>
+        <p>Sous la coupure ($f<f_c$), $\beta=-j\alpha$ : le mode est évanescent, sans transport de puissance, et son impédance est purement imaginaire.</p>
+        <h3><span>3 ·</span> Modèle de couplage : raccordement modal</h3>
+        <p>Dans chaque guide, le champ transverse est développé sur tous les modes TE/TM, normalisés par $\iint |\mathbf e_i|^2dS=1$ :</p>
+        <div class="eq">$$\mathbf E_t=\sum_i (A_i e^{-j\beta_i z}+B_i e^{j\beta_i z})\,\mathbf e_i,\qquad \mathbf H_t=\sum_i Y_i (A_i e^{-j\beta_i z}-B_i e^{j\beta_i z})\,\hat z\times\mathbf e_i$$</div>
+        <p>En $z=0$ : $\mathbf E_t$ est nul sur la bride, et continu dans l'ouverture $S_c=S_1\cap S_2$ ; $\mathbf H_t$ est continu dans $S_c$. Avec le champ d'ouverture développé sur les modes de la section $S_c$ ($\mathbf E_a=\sum_p x_p\mathbf e_p$) et les intégrales de recouvrement $M_{kp}=\iint_{S_c}\mathbf e_k\cdot\mathbf e_p\,dS$ :</p>
+        <div class="eq">$$\mathbf a+\mathbf b=M_1\mathbf x,\quad \mathbf c=M_2\mathbf x,\quad \big(M_1^{T}Y_1M_1+M_2^{T}Y_2M_2\big)\,\mathbf x=2M_1^{T}Y_1\mathbf a$$</div>
+        <p>Seuls les modes symétriques sont excités : TE<sub>mn</sub>/TM<sub>mn</sub> avec $m$ impair, $n$ pair (GOR) ; TE<sub>1n</sub>/TM<sub>1n</sub> (GOC). Les modes évanescents ($f<f_c$) sont conservés : ils stockent de l'énergie réactive au voisinage de la jonction et fixent la phase et le module de $\Gamma$. Le niveau « 1 » du sélecteur de précision les supprime (modèle du fondamental seul).</p>
+        <h3><span>4 ·</span> Grandeurs calculées</h3>
+        <div class="eq">$$\Gamma=b_1,\quad S_{21}=c_1\sqrt{\tfrac{\mathrm{Re}\,Y_{2,1}}{\mathrm{Re}\,Y_{1,1}}},\quad R=|\Gamma|^2,\quad T=|S_{21}|^2,\quad \mathrm{ROS}=\frac{1+|\Gamma|}{1-|\Gamma|},\quad RL=-20\log_{10}|\Gamma|$$</div>
+        <div class="eq">$$R+T+P_{\text{modes sup.}}=1\qquad(\text{bilan énergétique})$$</div>
+      </div>
+      <div class="card pad theory">
+        <h3 style="margin-top:0"><span>5 ·</span> Seuils des voyants</h3>
+        <table class="tb">
+          <tr><th>Voyant</th><th>ROS</th><th>|Γ|</th><th>RL</th><th>Réfléchi</th><th>Perte de désadaptation</th></tr>
+          <tr><td><span class="badge ok">Bon</span></td><td class="n">≤ 1,5</td><td class="n">≤ 0,20</td><td class="n">≥ 14 dB</td><td class="n">≤ 4 %</td><td class="n">≤ 0,18 dB</td></tr>
+          <tr><td><span class="badge" style="background:rgba(245,158,11,.2);color:#fcd34d">Moyen</span></td><td class="n">1,5 – 3</td><td class="n">0,20 – 0,50</td><td class="n">6 – 14 dB</td><td class="n">4 – 25 %</td><td class="n">0,18 – 1,25 dB</td></tr>
+          <tr><td><span class="badge err">Mauvais</span></td><td class="n">&gt; 3</td><td class="n">&gt; 0,50</td><td class="n">&lt; 6 dB</td><td class="n">&gt; 25 %</td><td class="n">&gt; 1,25 dB</td></tr>
+        </table>
+        <p>Justification : ROS ≤ 1,5 est la spécification usuelle d'une interconnexion hyperfréquence passive (moins de 4 % de puissance renvoyée vers la source, perte inférieure à 0,2 dB). ROS = 3 correspond à un quart de la puissance réfléchie : au-delà, la source voit une désadaptation sévère (instabilité des amplificateurs, ondulations en bande, tenue en puissance des guides). Ces seuils sont modifiables dans le panneau de commande ; si le fondamental est coupé dans l'un des guides, le voyant est toujours « mauvais ».</p>
+        <h3><span>6 ·</span> Validation numérique</h3>
+        <div id="valid-box"></div>
+        <div id="c-conv" class="plot" style="height:270px;margin-top:10px"></div>
+        <p class="note">Contrôles automatiques supplémentaires : <code>python app.py --selftest</code> (orthonormalité des modes, ρ = 1, bilan énergétique, réciprocité, convergence) ; vérification indépendante par volumes finis 2D : <code>python verification_fd.py</code>.</p>
+        <p>Comparaison indépendante (WR-90, 11 GHz, volumes finis 2D, scalaire de Helmholtz) : marche plan H 22,86 → 15,8 mm : |Γ| = 0,2233 (raccordement modal) contre 0,2238 (VF) ; marche plan E 10,16 → 6 mm : 0,2640 contre 0,2634 (VF, maillage 0,025 mm), soit des écarts d'environ 0,2 %.</p>
+        <h3><span>7 ·</span> Limites des approximations</h3>
+        <ul>
+          <li>Pas de pertes (conducteur parfait, air) : aucune atténuation, la puissance ne peut qu'être transmise, réfléchie ou convertie en modes supérieurs.</li>
+          <li>Discontinuité abrupte et parfaitement centrée ; pas de tolérance d'alignement, ni de désalignement latéral.</li>
+          <li>Troncature modale : la convergence est rapide pour Γ, mais le champ H près des arêtes (singularité en $\rho^{-1/3}$) converge lentement ; le lissage de Gibbs de l'affichage n'affecte pas les coefficients.</li>
+          <li>Excitation uniquement par le fondamental ; en domaine multimode, les puissances sont réparties sur les modes supérieurs propagatifs (indiquées comme « autres modes ») et le modèle n'est plus celui du cahier des charges.</li>
+          <li>GOR : on suppose $b\le a$ (le fondamental est TE₁₀).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<footer>WaveCouple · Mini-projet M115 · EL BADRI Adam · GSR1 – S1 · 2026–2027</footer>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   WaveCouple — interface. Le calcul physique est fait par app.py (Flask).
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const COL={cyan:'#22d3ee',blue:'#60a5fa',violet:'#a78bfa',pink:'#f472b6',orange:'#fb923c',yellow:'#facc15',green:'#34d399',red:'#f87171'};
+const CS={
+  abs:[[0,'#050c33'],[.12,'#1e40af'],[.3,'#0891b2'],[.5,'#10b981'],[.7,'#facc15'],[.86,'#fb923c'],[1,'#f43f5e']],
+  div:[[0,'#67e8f9'],[.25,'#2563eb'],[.5,'#0a1640'],[.75,'#e11d48'],[1,'#fde047']],
+  hmap:[[0,'#050c33'],[.25,'#5b21b6'],[.55,'#db2777'],[.8,'#fb923c'],[1,'#fde047']],
+  tmap:[[0,'#0a1445'],[.25,'#4338ca'],[.5,'#0ea5e9'],[.75,'#34d399'],[1,'#fde047']],
+  gmap:[[0,'#0a1445'],[.2,'#4338ca'],[.45,'#c026d3'],[.7,'#fb923c'],[1,'#fde047']],
+  zone:[[0,'#22c55e'],[.3333,'#22c55e'],[.3334,'#f59e0b'],[.6666,'#f59e0b'],[.6667,'#ef4444'],[1,'#ef4444']]
+};
+const CFG={responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d','autoScale2d']};
+
+/* ------------------------- état ------------------------- */
+const DEF={GOR:{f:10,a1:22.86,b1:10.16,a2:18,b2:8},GOC:{f:8,R1:13,R2:11.5}};
+const S={type:'GOR',f:10,a1:22.86,b1:10.16,a2:18,b2:8,R1:13,R2:11.5,rho:0,level:3,rosBon:1.5,rosMoy:3,
+         plane:'H',z1:0,z2:0,smooth:true,view:'inst',mapMode:'T'};
+const fByType={GOR:10,GOC:8};
+const D={compute:null,fields:null,sweep:null,map:null,compare:null,valid:null};
+let activeTab='synth';
+const seq={c:0,f:0,s:0,m:0,cmp:0,v:0};
+
+/* ------------------------- curseurs ------------------------- */
+const SL=[
+ {k:'f', label:'Fréquence de fonctionnement f',unit:'GHz',min:1,max:40,step:.01,dec:2,box:'ctl-f'},
+ {k:'a1',label:'Largeur a₁',unit:'mm',min:8,max:60,step:.01,dec:2,box:'ctl-g1',grp:'GOR'},
+ {k:'b1',label:'Hauteur b₁',unit:'mm',min:3,max:30,step:.01,dec:2,box:'ctl-g1',grp:'GOR'},
+ {k:'R1',label:'Rayon R₁',unit:'mm',min:5,max:40,step:.01,dec:2,box:'ctl-g1',grp:'GOC'},
+ {k:'a2',label:'Largeur a₂',unit:'mm',min:4,max:80,step:.01,dec:2,box:'ctl-g2',grp:'GOR'},
+ {k:'b2',label:'Hauteur b₂',unit:'mm',min:2,max:40,step:.01,dec:2,box:'ctl-g2',grp:'GOR'},
+ {k:'R2',label:'Rayon R₂',unit:'mm',min:3,max:60,step:.01,dec:2,box:'ctl-g2',grp:'GOC'},
+ {k:'rho',label:'Rapport des sections ρ = S₂ / S₁',unit:'',min:.1,max:3,step:.005,dec:3,box:'ctl-rho'}
+];
+const SLD={}; SL.forEach(d=>SLD[d.k]=d);
+function buildControls(){
+  SL.forEach(d=>{
+    const el=document.createElement('div'); el.className='row'; if(d.grp) el.dataset.grp=d.grp; el.dataset.k=d.k;
+    el.innerHTML=`<div class="row-h"><label for="n-${d.k}">${d.label}</label><div class="num"><input type="number" id="n-${d.k}" min="${d.min}" max="${d.max}" step="${d.step}"><span>${d.unit}</span></div></div>
+      <input type="range" id="r-${d.k}" min="${d.min}" max="${d.max}" step="${d.step}">`;
+    $('#'+d.box).appendChild(el);
+    $('#r-'+d.k,el).addEventListener('input',e=>onParam(d.k,parseFloat(e.target.value)));
+    $('#n-'+d.k,el).addEventListener('change',e=>{const v=parseFloat(e.target.value); if(isFinite(v)) onParam(d.k,v); else syncUI();});
+  });
+}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function setVal(k,v){const d=SLD[k]; S[k]=+clamp(v,d.min,d.max).toFixed(d.dec+1);}
+function curRho(){return S.type==='GOR'?(S.a2*S.b2)/(S.a1*S.b1):Math.pow(S.R2/S.R1,2);}
+function applyRho(r){
+  if(S.type==='GOR'){const kap=S.a2/S.b2,Sx=r*S.a1*S.b1; setVal('a2',Math.sqrt(Sx*kap)); setVal('b2',Math.sqrt(Sx/kap));}
+  else setVal('R2',S.R1*Math.sqrt(r));
+}
+function enforce(){
+  if(S.b1>S.a1) S.b1=S.a1; if(S.b2>S.a2) S.b2=S.a2;
+}
+function onParam(k,v){
+  if(k==='rho'){applyRho(v);} else {setVal(k,v); if(k==='f') fByType[S.type]=S.f; enforce();}
+  S.rho=curRho(); syncUI(); schedule();
+}
+function syncUI(){
+  S.rho=curRho(); enforce();
+  SL.forEach(d=>{
+    const v=d.k==='rho'?S.rho:S[d.k];
+    const r=$('#r-'+d.k), n=$('#n-'+d.k);
+    if(d.k==='b1') {r.max=Math.min(d.max,S.a1); n.max=r.max;} if(d.k==='b2'){r.max=Math.min(d.max,S.a2); n.max=r.max;}
+    r.value=v; if(document.activeElement!==n) n.value=(+v).toFixed(d.dec);
+  });
+  $$('.row[data-grp]').forEach(el=>el.classList.toggle('hide',el.dataset.grp!==S.type));
+  $('#bt-GOR').classList.toggle('on',S.type==='GOR'); $('#bt-GOC').classList.toggle('on',S.type==='GOC');
+}
+function setType(t){
+  if(t===S.type) return;
+  fByType[S.type]=S.f; S.type=t; S.f=fByType[t]; syncUI(); schedule();
+}
+
+/* ------------------------- exemples ------------------------- */
+const PRESETS=[
+ {n:'WR-90 → WR-62 · 11 GHz',t:'GOR',v:{a1:22.86,b1:10.16,a2:15.8,b2:7.9,f:11}},
+ {n:'Réduction ρ≈0,5 · 10 GHz',t:'GOR',v:{a1:22.86,b1:10.16,a2:16.2,b2:7.2,f:10}},
+ {n:'Expansion ρ≈1,9 · 12 GHz',t:'GOR',v:{a1:15.8,b1:7.9,a2:22.86,b2:10.16,f:12}},
+ {n:'Marche en hauteur (plan E)',t:'GOR',v:{a1:22.86,b1:10.16,a2:22.86,b2:5,f:10}},
+ {n:'GOC ρ≈0,78 · 8 GHz',t:'GOC',v:{R1:13,R2:11.5,f:8}},
+ {n:'GOC ρ≈0,72 · 8,4 GHz',t:'GOC',v:{R1:13,R2:11,f:8.4}}
+];
+function buildPresets(){
+  PRESETS.forEach(p=>{const b=document.createElement('button'); b.className='btn'; b.textContent=p.n;
+    b.onclick=()=>{S.type=p.t; Object.entries(p.v).forEach(([k,v])=>setVal(k,v)); fByType[p.t]=S.f; syncUI(); schedule();};
+    $('#presets').appendChild(b);});
+}
+
+/* ------------------------- API ------------------------- */
+let busy=0;
+function progress(on){busy+=on?1:-1; const p=$('#progress'); p.style.opacity=busy>0?1:0; p.style.width=busy>0?'70%':'100%'; if(busy<=0){busy=0;setTimeout(()=>p.style.width='0',350);}}
+async function api(path,body){
+  progress(true);
+  try{
+    const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({error:'Réponse invalide du serveur'}));
+    if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j;
+  } finally{progress(false);}
+}
+function toast(msg){const t=$('#toast'); t.style.display='block'; t.innerHTML=`<div class="banner err">${msg}</div>`; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',6000);}
+function payload(extra){
+  enforce();
+  const p={type:S.type,f:S.f,level:S.level,ros_bon:S.rosBon,ros_moyen:S.rosMoy};
+  if(S.type==='GOR') Object.assign(p,{a1:S.a1,b1:S.b1,a2:S.a2,b2:S.b2}); else Object.assign(p,{R1:S.R1,R2:S.R2});
+  return Object.assign(p,extra||{});
+}
+let timer; function schedule(){clearTimeout(timer); timer=setTimeout(refresh,170);}
+async function refresh(){
+  const id=++seq.c;
+  try{
+    const r=await api('/api/compute',payload()); if(id!==seq.c) return;
+    D.compute=r; renderCompute(r); refreshTab();
+  }catch(e){toast('Erreur de calcul : '+e.message);}
+}
+function refreshTab(){
+  ({fields:loadFields,curves:loadSweep,map:loadMap,compare:loadCompare,theory:loadValid})[activeTab]?.();
+}
+function busyOn(id,on){const e=$('#'+id); if(e) e.classList.toggle('busy',on);}
+
+/* ------------------------- utilitaires ------------------------- */
+const fmt=(v,d=3)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d);
+const fmtN=(v,d=3)=>(v==null||!isFinite(v))?'—':(+v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function classify(r){
+  if(!r||!r.valid||!r.s) return 'off';
+  if(r.regime===0||r.regime===1) return 'bad';
+  const ros=r.s.ros==null?Infinity:r.s.ros;
+  return ros<=S.rosBon?'good':ros<=S.rosMoy?'mid':'bad';
+}
+const TXT={good:'Bon couplage',mid:'Couplage moyen',bad:'Mauvais couplage',off:'Hors domaine'};
+function intervals(xs,flag){const o=[];let s=null;for(let i=0;i<xs.length;i++){if(flag[i]&&s===null)s=xs[i];
+  if(s!==null&&(!flag[i]||i===xs.length-1)){o.push([s,flag[i]?xs[i]:xs[i-1]]);s=null;}}return o;}
+function ax(title,extra){return Object.assign({title:{text:title,font:{size:12,color:'#9fb4e6'}},gridcolor:'rgba(130,170,255,.12)',zerolinecolor:'rgba(130,170,255,.3)',
+  linecolor:'rgba(130,170,255,.35)',tickfont:{size:11,color:'#b8c9f2'}},extra||{});}
+function lay(title,o){return Object.assign({title:{text:title,x:.01,font:{size:14,color:'#e8f0ff',family:'Space Grotesk'}},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(6,14,46,.6)',
+  font:{family:'Inter,system-ui,sans-serif',color:'#dbe7ff',size:12},margin:{l:60,r:20,t:60,b:50},legend:{orientation:'h',y:1.13,x:0,font:{size:11}},
+  hoverlabel:{bgcolor:'#0b1b4d',bordercolor:'#22d3ee',font:{color:'#fff'}}},o);}
+function regShapes(xs,reg){
+  const col={0:'rgba(148,163,184,.17)',1:'rgba(248,113,113,.16)',3:'rgba(167,139,250,.17)'},sh=[],n=xs.length;
+  let i=0; while(i<n){const c=reg[i];let j=i;while(j+1<n&&reg[j+1]===c)j++;
+    if(col[c]) sh.push({type:'rect',xref:'x',yref:'paper',y0:0,y1:1,layer:'below',line:{width:0},fillcolor:col[c],
+      x0:i===0?xs[0]:(xs[i-1]+xs[i])/2,x1:j===n-1?xs[n-1]:(xs[j]+xs[j+1])/2});
+    i=j+1;}
+  return sh;
+}
+const vline=(x,color)=>({type:'line',xref:'x',yref:'paper',x0:x,x1:x,y0:0,y1:1,line:{color:color||COL.yellow,width:2,dash:'dash'}});
+
+/* ------------------------- rendu : calcul de base ------------------------- */
+function renderCompute(r){
+  const st=classify(r), s=r.s;
+  ['good','mid','bad'].forEach(k=>$('#lw-'+k).classList.toggle('on',st===k));
+  const v=$('#verdict'); v.className='verdict '+st; v.textContent=TXT[st];
+  $('#verdict-sub').textContent=s?`ROS = ${fmtN(s.ros,2)}  ·  RL = ${fmtN(s.rl_db,1)} dB  ·  T = ${fmtN(s.T_pct,2)} %`:'Le mode fondamental ne se propage pas dans le guide 1.';
+  const K=(l,val,u,sub,c)=>`<div class="card kpi" style="--c:${c}"><div class="l">${l}</div><div class="v">${val}<small>${u}</small></div><div class="s">${sub||'&nbsp;'}</div></div>`;
+  $('#kpis').innerHTML = s? [
+    K('Coefficient de réflexion |Γ|',fmtN(s.gamma_abs,4),'',`phase ${fmtN(s.gamma_phase_deg,1)}°`,COL.orange),
+    K('Coefficient de transmission |S₂₁|',fmtN(s.s21_abs,4),'',`phase ${fmtN(s.s21_phase_deg,1)}°`,COL.cyan),
+    K('Puissance réfléchie',fmtN(s.R_pct,2),'%',`RL = ${fmtN(s.rl_db,1)} dB`,COL.pink),
+    K('Puissance transmise',fmtN(s.T_pct,2),'%',s.il_db==null?'':`IL = ${fmtN(s.il_db,3)} dB`,COL.green),
+    K('ROS',s.ros==null?'∞':fmtN(s.ros,3),'',`modèle fondamental seul : ${s.ros_1mode==null?'∞':fmtN(s.ros_1mode,3)}`,COL.yellow),
+    K('Rapport des sections ρ',fmtN(r.geometry.rho,3),'',`S₁ = ${fmtN(r.geometry.S1_mm2,1)} · S₂ = ${fmtN(r.geometry.S2_mm2,1)} mm²`,COL.violet)
+  ].join('') : K('Résultats','—','','f < fc₁',COL.red);
+  // bannières
+  const b=[], g1=r.g1,g2=r.g2;
+  if(r.regime===0) b.push(['err',`⛔ f = ${fmtN(r.f_ghz,2)} GHz &lt; fc₁ = ${fmtN(g1.fc_ghz,3)} GHz : le mode ${g1.mode} est évanescent dès le guide 1, rien ne se propage.`]);
+  if(r.regime===1) b.push(['err',`⛔ Le mode ${g2.mode} est coupé dans le guide 2 (f &lt; fc₂ = ${fmtN(g2.fc_ghz,3)} GHz) : réflexion totale, T = 0.`]);
+  if(r.regime===3) b.push(['warn',`⚠ Domaine multimode : f ≥ ${fmtN(Math.min(g1.fc2_ghz,g2.fc2_ghz),3)} GHz (mode ${g1.fc2_ghz<=g2.fc2_ghz?g1.next_mode+' du guide 1':g2.next_mode+' du guide 2'}). Hors du cadre du cahier des charges : ${s?fmtN(s.Phm_pct,2):'—'} % de la puissance part dans d'autres modes propagatifs.`]);
+  if(r.regime===2) b.push(['ok',`✔ Domaine monomode — bilan énergétique R + T = 100 % vérifié (écart ${s?s.balance_err.toExponential(1):'—'}).`]);
+  $('#banners').innerHTML=b.map(([c,t])=>`<div class="banner ${c}">${t}</div>`).join('');
+  $('#f-hint').innerHTML=`f / fc₁ = <b>${fmtN(g1.f_over_fc,3)}</b> · f / fc₂ = <b>${fmtN(g2.f_over_fc,3)}</b> · λ₀ = ${fmtN(g1.lambda0_mm,2)} mm`;
+  $('#modes-hint').textContent=`Modes retenus : ${r.n_modes.g1} (guide 1), ${r.n_modes.g2} (guide 2), ${r.n_modes.ap} dans l'ouverture`;
+  renderSynth(r);
+}
+function renderSynth(r){
+  const g1=r.g1,g2=r.g2,s=r.s;
+  const prop=(g)=>g.propagating;
+  const row=(l,a,b)=>`<tr><td>${l}</td><td class="n">${a}</td><td class="n">${b}</td></tr>`;
+  const bet=g=>prop(g)?`${fmtN(g.beta,2)} rad/m`:`<span class="badge err">α = ${fmtN(g.alpha,1)} Np/m</span>`;
+  const Z=g=>prop(g)?`${fmtN(g.Z_re,1)} Ω`:`j ${fmtN(g.Z_im,1)} Ω`;
+  const reg=(g)=>prop(g)?(g.f_over_fc*g.fc_ghz>=g.fc2_ghz?'<span class="badge warn">multimode</span>':'<span class="badge ok">monomode</span>'):'<span class="badge err">coupé</span>';
+  $('#tb-guides').innerHTML=`<table class="tb"><tr><th></th><th style="text-align:right">Guide 1</th><th style="text-align:right">Guide 2</th></tr>
+    ${row('Mode fondamental',g1.mode,g2.mode)}
+    ${row('Fréquence de coupure fc',fmtN(g1.fc_ghz,4)+' GHz',fmtN(g2.fc_ghz,4)+' GHz')}
+    ${row('Mode suivant · fréquence',g1.next_mode+' · '+fmtN(g1.fc2_ghz,3)+' GHz',g2.next_mode+' · '+fmtN(g2.fc2_ghz,3)+' GHz')}
+    ${row('f / fc',fmtN(g1.f_over_fc,3),fmtN(g2.f_over_fc,3))}
+    ${row('Constante de propagation β',bet(g1),bet(g2))}
+    ${row('Longueur d\'onde guidée λg',prop(g1)?fmtN(g1.lambda_g_mm,3)+' mm':'∞',prop(g2)?fmtN(g2.lambda_g_mm,3)+' mm':'∞')}
+    ${row('Longueur d\'onde libre λ₀',fmtN(g1.lambda0_mm,3)+' mm',fmtN(g2.lambda0_mm,3)+' mm')}
+    ${row('Impédance d\'onde Z<sub>TE</sub>',Z(g1),Z(g2))}
+    ${row('Vitesse de phase vφ / c',prop(g1)?fmtN(g1.vphi_over_c,4):'—',prop(g2)?fmtN(g2.vphi_over_c,4):'—')}
+    ${row('Vitesse de groupe vg / c',prop(g1)?fmtN(g1.vg_over_c,4):'—',prop(g2)?fmtN(g2.vg_over_c,4):'—')}
+    ${row('Régime',reg(g1),reg(g2))}
+  </table>`;
+  if(s){
+    const T=s.T_pct,R=s.R_pct,P=s.Phm_pct, seg=(w,c,t)=>w>0.05?`<div style="width:${w}%;background:${c}">${w>6?t:''}</div>`:'';
+    $('#pbar').innerHTML=`<div class="pbar">${seg(T,'linear-gradient(90deg,#22d3ee,#34d399)',fmtN(T,1)+' %')}${seg(P,'#a78bfa',fmtN(P,1)+' %')}${seg(R,'linear-gradient(90deg,#fb923c,#f43f5e)',fmtN(R,1)+' %')}</div>
+      <div class="legend"><span><i style="background:#34d399"></i>Transmise ${fmtN(T,3)} %</span><span><i style="background:#f43f5e"></i>Réfléchie ${fmtN(R,3)} %</span><span><i style="background:#a78bfa"></i>Autres modes ${fmtN(P,3)} %</span></div>
+      <div class="note" style="margin-top:8px">R + T + P<sub>modes sup.</sub> = ${fmtN(T+R+P,6)} % (écart numérique ${s.balance_err.toExponential(1)})</div>`;
+    $('#tb-scat').innerHTML=`<table class="tb"><tr><th></th><th style="text-align:right">Modèle complet</th><th style="text-align:right">Fondamental seul</th></tr>
+      ${row('|Γ|',fmtN(s.gamma_abs,5),fmtN(s.gamma_1mode,5))}
+      ${row('Phase de Γ',fmtN(s.gamma_phase_deg,2)+'°','—')}
+      ${row('|S₂₁|',fmtN(s.s21_abs,5),'—')}
+      ${row('Phase de S₂₁',fmtN(s.s21_phase_deg,2)+'°','—')}
+      ${row('Puissance transmise T',fmtN(s.T_pct,3)+' %',fmtN(s.T1_pct,3)+' %')}
+      ${row('ROS',s.ros==null?'∞':fmtN(s.ros,4),s.ros_1mode==null?'∞':fmtN(s.ros_1mode,4))}
+      ${row('Pertes de retour RL',fmtN(s.rl_db,2)+' dB','—')}
+      ${row('Pertes d\'insertion IL',s.il_db==null?'∞':fmtN(s.il_db,4)+' dB','—')}</table>
+      <div class="note" style="margin-top:6px">L'écart entre les deux colonnes mesure le rôle des modes évanescents à la jonction.</div>`;
+  } else {$('#pbar').innerHTML='<div class="note">Aucune propagation (f &lt; fc₁).</div>'; $('#tb-scat').innerHTML='<div class="note">—</div>';}
+  const chips=(L,fc,fa)=>L.map(c=>`<span class="${Math.abs(c.fc_ghz-fc)<1e-3?'f':''}">${c.mode} · ${fmtN(c.fc_ghz,3)} GHz</span>`).join('');
+  $('#cuts').innerHTML=`<div class="note" style="margin-bottom:5px">Guide 1</div><div class="cut">${chips(r.cut1)}</div>
+    <div class="note" style="margin:10px 0 5px">Guide 2</div><div class="cut">${chips(r.cut2)}</div>
+    <div class="note" style="margin-top:8px">Fréquence de fonctionnement : <b style="color:#fde68a">${fmtN(r.f_ghz,3)} GHz</b></div>`;
+}
+
+/* ------------------------- Champs ------------------------- */
+const A={on:false,phase:0,last:0,raf:0};
+let F=null;     // données de champ mises en forme
+async function loadFields(){
+  const id=++seq.f; busyOn('sp-fields',true);
+  try{
+    const d=await api('/api/fields',payload({plane:S.plane,z1:S.z1,z2:S.z2,smooth:S.smooth}));
+    if(id!==seq.f) return;
+    D.fields=d; if(!d.valid){clearFields(); return;} buildFields(d);
+  }catch(e){toast('Champs : '+e.message);} finally{if(id===seq.f) busyOn('sp-fields',false);}
+}
+function clearFields(){['pl-long','pl-e1','pl-e2','pl-h1','pl-h2'].forEach(i=>Plotly.purge(i)); F=null;
+  $('#pl-long').innerHTML='<div class="note" style="padding:40px;text-align:center">Pas de propagation (f &lt; fc₁) : aucun champ à afficher.</div>';}
+function maxAbs(re,im){let m=0;for(const row of re)for(let i=0;i<row.length;i++){if(row[i]==null)continue;m=Math.max(m,Math.hypot(row[i],0));}return m;}
+function buildFields(d){
+  const L=d.longitudinal, nu=L.u.length, nz=L.z.length;
+  let zm=0,zmM=0;
+  for(let j=0;j<nu;j++)for(let i=0;i<nz;i++){const a=L.ey_re[j][i]; if(a==null) continue;
+    const m=Math.hypot(a,L.ey_im[j][i]); zm=Math.max(zm,m);
+    const mm=Math.hypot(m, L.ez_re?Math.hypot(L.ez_re[j][i]||0,L.ez_im[j][i]||0):0); zmM=Math.max(zmM,mm);}
+  F={d,L,zm:zm||1,zmM:zmM||1};
+  drawLong();
+  drawTrans('pl-e1',d.transverse1,'E',1); drawTrans('pl-e2',d.transverse2,'E',2);
+  drawTrans('pl-h1',d.transverse1,'H',1); drawTrans('pl-h2',d.transverse2,'H',2);
+  const zl=S.z1?`${S.z1} mm avant la jonction`:'z = 0⁻ (juste avant la jonction)', zr=S.z2?`${S.z2} mm après la jonction`:'z = 0⁺ (juste après la jonction)';
+  $('#t-e1').textContent=`Champ E — section du guide 1 · ${zl}`; $('#t-e2').textContent=`Champ E — section du guide 2 · ${zr}`;
+  $('#t-h1').textContent=`Champ H — section du guide 1 · ${zl}`; $('#t-h2').textContent=`Champ H — section du guide 2 · ${zr}`;
+  $('#t-long').textContent=S.type==='GOR'?`Champ E dans le plan ${S.plane==='H'?'H (y = 0) · composante E_y':'E (x = 0) · composantes E_y et E_z'}`:`Champ E dans le plan ${S.plane==='H'?'H (y = 0)':'E (x = 0)'} contenant l'axe`;
+}
+function instZ(ph){
+  const L=F.L,c=Math.cos(ph),s=Math.sin(ph); return L.ey_re.map((row,j)=>row.map((a,i)=>a==null?null:a*c-L.ey_im[j][i]*s));
+}
+function modZ(){
+  const L=F.L; return L.ey_re.map((row,j)=>row.map((a,i)=>a==null?null:Math.hypot(a,L.ey_im[j][i],L.ez_re?(L.ez_re[j][i]||0):0,L.ez_re?(L.ez_im[j][i]||0):0)));
+}
+function drawLong(){
+  if(!F) return; const L=F.L, inst=S.view==='inst', zm=inst?F.zm:F.zmM;
+  const Z=inst?instZ(A.phase):modZ();
+  const w1=L.w1/2,w2=L.w2/2,z0=L.z[0]-(L.z[1]-L.z[0])/2,z1=L.z[L.z.length-1]+(L.z[1]-L.z[0])/2;
+  const wall={mode:'lines',line:{color:'#bae6fd',width:3.2},hoverinfo:'skip',showlegend:false};
+  const data=[{type:'heatmap',x:L.z,y:L.u,z:Z,colorscale:inst?CS.div:CS.abs,zmin:inst?-zm:0,zmax:zm,zsmooth:'best',hoverongaps:false,
+      colorbar:{title:{text:inst?'E/E₀':'|E|/E₀',side:'right'},thickness:12,len:.9,tickfont:{size:10}},
+      hovertemplate:'z = %{x:.1f} mm<br>u = %{y:.1f} mm<br>%{z:.3f}<extra></extra>'},
+    Object.assign({x:[z0,0,0,z1],y:[w1,w1,w2,w2]},wall),Object.assign({x:[z0,0,0,z1],y:[-w1,-w1,-w2,-w2]},wall),
+    {x:[0,0],y:[-Math.max(w1,w2),Math.max(w1,w2)],mode:'lines',line:{color:'rgba(255,255,255,.55)',width:1.4,dash:'dot'},hoverinfo:'skip',showlegend:false}];
+  Plotly.react('pl-long',data,lay('',{margin:{l:58,r:20,t:14,b:48},xaxis:ax('z (mm)  — guide 1 ◂ jonction ▸ guide 2',{range:[z0,z1]}),
+    yaxis:ax(S.plane==='H'?'x (mm)':'y (mm)',{range:[-Math.max(w1,w2)*1.04,Math.max(w1,w2)*1.04]})}),CFG);
+}
+function quiver(T,A_,ph,zmAmp){
+  const x=T.x,y=T.y,c=Math.cos(ph),s=Math.sin(ph),nx=x.length,ny=y.length;
+  const st=Math.max(1,Math.round(Math.max(nx,ny)/15)), cell=(x[1]-x[0])*st*.92, X=[],Y=[],th=.44;
+  for(let j=Math.floor(st/2);j<ny;j+=st)for(let i=Math.floor(st/2);i<nx;i+=st){
+    const a=A_.xr[j][i]; if(a==null) continue;
+    const u=a*c-A_.xi[j][i]*s, v=A_.yr[j][i]*c-A_.yi[j][i]*s, m=Math.hypot(u,v);
+    if(m<.04*zmAmp) continue;
+    const len=cell*Math.min(1,m/zmAmp),ux=u/m,uy=v/m,xc=x[i],yc=y[j],x0=xc-ux*len/2,y0=yc-uy*len/2,x1=xc+ux*len/2,y1=yc+uy*len/2,hl=.34*len;
+    const bx=-ux,by=-uy,ca=Math.cos(th),sa=Math.sin(th);
+    X.push(x0,x1,null,x1,x1+hl*(bx*ca-by*sa),null,x1,x1+hl*(bx*ca+by*sa),null);
+    Y.push(y0,y1,null,y1,y1+hl*(bx*sa+by*ca),null,y1,y1+hl*(-bx*sa+by*ca),null);
+  }
+  return {x:X,y:Y};
+}
+const TR={};   // données de chaque carte transverse
+function drawTrans(div,T,which,gi){
+  const A_= which==='E'?{xr:T.Ex_re,xi:T.Ex_im,yr:T.Ey_re,yi:T.Ey_im}:{xr:T.Hx_re,xi:T.Hx_im,yr:T.Hy_re,yi:T.Hy_im};
+  const x=T.x,y=T.y; let zm=0;
+  const mag=y.map((_,j)=>x.map((_,i)=>{const a=A_.xr[j][i]; if(a==null) return null;
+    const m=Math.sqrt(a*a+A_.xi[j][i]**2+A_.yr[j][i]**2+A_.yi[j][i]**2); zm=Math.max(zm,m); return m;}));
+  zm=zm||1; TR[div]={T,A_,zm};
+  const q=quiver(T,A_,A.phase,zm);
+  const own=outline(gi===1?1:2), data=[
+    {type:'heatmap',x,y,z:mag,colorscale:which==='E'?CS.abs:CS.hmap,zmin:0,zmax:zm,zsmooth:'best',hoverongaps:false,
+      colorbar:{thickness:10,len:.85,tickfont:{size:10},title:{text:which==='E'?'|E|/E₀':'η₀|H|/E₀',side:'right'}},
+      hovertemplate:'x = %{x:.2f} mm<br>y = %{y:.2f} mm<br>%{z:.3f}<extra></extra>'},
+    {type:'scatter',mode:'lines',x:q.x,y:q.y,line:{color:which==='E'?'#ffffff':'#fef9c3',width:1.6},hoverinfo:'skip',showlegend:false},
+    {type:'scatter',mode:'lines',x:own.x,y:own.y,line:{color:'#bae6fd',width:2.6},hoverinfo:'skip',showlegend:false}];
+  if(gi===1){const ap=outline(2); data.push({type:'scatter',mode:'lines',x:ap.x,y:ap.y,line:{color:'rgba(255,255,255,.85)',width:1.5,dash:'dash'},hoverinfo:'skip',showlegend:false});}
+  const e=Math.max(...x.map(Math.abs)),f=Math.max(...y.map(Math.abs));
+  Plotly.react(div,data,lay('',{margin:{l:52,r:14,t:10,b:44},xaxis:ax('x (mm)',{range:[-e*1.08,e*1.08]}),
+    yaxis:ax('y (mm)',{scaleanchor:'x',scaleratio:1,range:[-f*1.12,f*1.12]})}),CFG);
+}
+function outline(g){
+  if(S.type==='GOR'){const a=(g===1?S.a1:S.a2)/2,b=(g===1?S.b1:S.b2)/2; return {x:[-a,a,a,-a,-a],y:[-b,-b,b,b,-b]};}
+  const R=g===1?S.R1:S.R2,x=[],y=[]; for(let k=0;k<=96;k++){const t=2*Math.PI*k/96;x.push(R*Math.cos(t));y.push(R*Math.sin(t));} return {x,y};
+}
+function drawFrame(){
+  if(!F) return;
+  if(S.view==='inst') Plotly.restyle('pl-long',{z:[instZ(A.phase)]},[0]);
+  for(const id of ['pl-e1','pl-e2','pl-h1','pl-h2']){const t=TR[id]; if(!t) continue; const q=quiver(t.T,t.A_,A.phase,t.zm);
+    Plotly.restyle(id,{x:[q.x],y:[q.y]},[1]);}
+  const deg=Math.round((A.phase*180/Math.PI)%360+360)%360; $('#phase-lbl').textContent=deg+'°'; $('#phase').value=deg;
+}
+function loop(ts){
+  if(!A.on) return;
+  if(ts-A.last>45){A.phase+= (ts-A.last)/1000*2*Math.PI*0.45*parseFloat($('#speed').value); A.last=ts; drawFrame();}
+  A.raf=requestAnimationFrame(loop);
+}
+function setPlay(on){A.on=on; $('#btn-play').textContent=on?'⏸ Pause':'▶ Animer'; if(on){A.last=performance.now(); A.raf=requestAnimationFrame(loop);} else cancelAnimationFrame(A.raf);}
+
+/* ------------------------- Courbes ------------------------- */
+async function loadSweep(){
+  const id=++seq.s; busyOn('sp-curves',true);
+  try{const d=await api('/api/sweep',payload()); if(id!==seq.s) return; D.sweep=d; drawCurves(d);}
+  catch(e){toast('Courbes : '+e.message);} finally{if(id===seq.s) busyOn('sp-curves',false);}
+}
+function rosClip(ros,g){return ros.map((v,i)=>v!=null?Math.min(v,8):(g[i]!=null&&g[i]>.999?8:null));}
+function drawCurves(d){
+  const F_=d.freq,R_=d.ratio,cur=d.f_ghz,rho=d.rho;
+  const line=(x,y,name,color,extra)=>Object.assign({type:'scatter',mode:'lines',x,y,name,line:{color,width:2.8},connectgaps:false},extra);
+  const bands=[[1,S.rosBon,'rgba(34,197,94,.13)'],[S.rosBon,S.rosMoy,'rgba(245,158,11,.13)'],[S.rosMoy,8,'rgba(239,68,68,.13)']].map(b=>({type:'rect',xref:'paper',yref:'y',x0:0,x1:1,y0:b[0],y1:b[1],fillcolor:b[2],line:{width:0},layer:'below'}));
+  // --- en fréquence
+  Plotly.react('c-f1',[line(F_.f_ghz,F_.gamma,'|Γ| réflexion',COL.orange),line(F_.f_ghz,F_.s21,'|S₂₁| transmission',COL.cyan),
+      line(F_.f_ghz,F_.gamma_1mode,'|Γ| fondamental seul',COL.pink,{line:{color:COL.pink,width:1.8,dash:'dot'}})],
+    lay('Coefficients de réflexion et de transmission en fonction de la fréquence',{xaxis:ax('Fréquence (GHz)'),yaxis:ax('Module',{range:[0,1.03]}),shapes:[...regShapes(F_.f_ghz,F_.regime),vline(cur)]}),CFG);
+  Plotly.react('c-f2',[line(F_.f_ghz,F_.T_pct,'Transmise',COL.green,{stackgroup:'p',fillcolor:'rgba(52,211,153,.55)',line:{width:1.5,color:COL.green}}),
+      line(F_.f_ghz,F_.Phm_pct,'Autres modes',COL.violet,{stackgroup:'p',fillcolor:'rgba(167,139,250,.6)',line:{width:1,color:COL.violet}}),
+      line(F_.f_ghz,F_.R_pct,'Réfléchie',COL.orange,{stackgroup:'p',fillcolor:'rgba(251,146,60,.6)',line:{width:1.5,color:COL.orange}})],
+    lay('Répartition de la puissance en fonction de la fréquence',{xaxis:ax('Fréquence (GHz)'),yaxis:ax('Puissance (%)',{range:[0,100]}),shapes:[...regShapes(F_.f_ghz,F_.regime),vline(cur)]}),CFG);
+  Plotly.react('c-f3',[line(F_.f_ghz,rosClip(F_.ros,F_.gamma),'ROS',COL.yellow)],
+    lay('ROS en fonction de la fréquence (tronqué à 8)',{xaxis:ax('Fréquence (GHz)'),yaxis:ax('ROS',{range:[1,8]}),showlegend:false,shapes:[...bands,...regShapes(F_.f_ghz,F_.regime),vline(cur)]}),CFG);
+  // --- en ρ
+  Plotly.react('c-r1',[line(R_.rho,R_.gamma,'|Γ| réflexion',COL.orange),line(R_.rho,R_.s21,'|S₂₁| transmission',COL.cyan),
+      line(R_.rho,R_.gamma_1mode,'|Γ| fondamental seul',COL.pink,{line:{color:COL.pink,width:1.8,dash:'dot'}})],
+    lay('Coefficients de réflexion et de transmission en fonction du rapport des sections',{xaxis:ax('ρ = S₂ / S₁'),yaxis:ax('Module',{range:[0,1.03]}),shapes:[...regShapes(R_.rho,R_.regime),vline(rho)]}),CFG);
+  Plotly.react('c-r2',[line(R_.rho,R_.T_pct,'Transmise',COL.green,{stackgroup:'p',fillcolor:'rgba(52,211,153,.55)',line:{width:1.5,color:COL.green}}),
+      line(R_.rho,R_.Phm_pct,'Autres modes',COL.violet,{stackgroup:'p',fillcolor:'rgba(167,139,250,.6)',line:{width:1,color:COL.violet}}),
+      line(R_.rho,R_.R_pct,'Réfléchie',COL.orange,{stackgroup:'p',fillcolor:'rgba(251,146,60,.6)',line:{width:1.5,color:COL.orange}})],
+    lay('Répartition de la puissance en fonction de ρ',{xaxis:ax('ρ = S₂ / S₁'),yaxis:ax('Puissance (%)',{range:[0,100]}),shapes:[...regShapes(R_.rho,R_.regime),vline(rho)]}),CFG);
+  Plotly.react('c-r3',[line(R_.rho,rosClip(R_.ros,R_.gamma),'ROS',COL.yellow)],
+    lay('ROS en fonction de ρ (tronqué à 8)',{xaxis:ax('ρ = S₂ / S₁'),yaxis:ax('ROS',{range:[1,8]}),showlegend:false,shapes:[...bands,...regShapes(R_.rho,R_.regime),vline(rho)]}),CFG);
+  // conditions favorables
+  const gf=F_.ros.map((v,i)=>F_.regime[i]===2&&v!=null&&v<=S.rosBon), gr=R_.ros.map((v,i)=>R_.regime[i]===2&&v!=null&&v<=S.rosBon);
+  const fi=intervals(F_.f_ghz,gf), ri=intervals(R_.rho,gr);
+  const txt=l=>l.length?l.map(([a,b])=>`<b>${fmtN(a,3)} – ${fmtN(b,3)}</b>`).join(' ; '):'<b>aucune</b>';
+  $('#favorable').innerHTML=`<div class="banner info"><span>🎯</span><span>Conditions de <b>bon couplage</b> (ROS ≤ ${S.rosBon}, domaine monomode) —
+    en fréquence, à ρ = ${fmtN(d.rho,3)} : ${txt(fi)} GHz &nbsp;·&nbsp; en rapport de sections, à f = ${fmtN(d.f_ghz,2)} GHz : ρ ∈ ${txt(ri)}.</span></div>`;
+}
+
+/* ------------------------- Carte 2D ------------------------- */
+async function loadMap(){
+  const id=++seq.m; busyOn('sp-map',true);
+  try{const d=await api('/api/map',payload({rho_min:parseFloat($('#rmin').value)||.2,rho_max:parseFloat($('#rmax').value)||2.5,n_f:64,n_rho:54}));
+    if(id!==seq.m) return; D.map=d; drawMap();}
+  catch(e){toast('Carte : '+e.message);} finally{if(id===seq.m) busyOn('sp-map',false);}
+}
+function drawMap(){
+  const d=D.map; if(!d) return; const m=S.mapMode;
+  const ros=d.gamma.map(r=>r.map(g=>g==null?null:(g>=.99999?null:(1+g)/(1-g))));
+  let z,cs,zmin,zmax,title,cb;
+  if(m==='T'){z=d.T_pct;cs=CS.tmap;zmin=0;zmax=100;title='Puissance transmise T (%) en fonction de f et ρ';cb='T (%)';}
+  else if(m==='G'){z=d.gamma;cs=CS.gmap;zmin=0;zmax=1;title='Module du coefficient de réflexion |Γ|';cb='|Γ|';}
+  else if(m==='ROS'){z=ros.map(r=>r.map(v=>v==null?null:Math.log10(Math.min(v,20))));cs=CS.gmap;zmin=0;zmax=Math.log10(20);title='ROS (échelle logarithmique, tronqué à 20)';cb='log₁₀ ROS';}
+  else {z=ros.map((r,i)=>r.map((v,j)=>d.regime[i][j]===0?null:(d.regime[i][j]===1?2:(v==null?2:(v<=S.rosBon?0:v<=S.rosMoy?1:2)))));cs=CS.zone;zmin=0;zmax=2;title='Zones de couplage : vert = bon · orange = moyen · rouge = mauvais';cb='';}
+  const Tb=100*(1-Math.pow((S.rosBon-1)/(S.rosBon+1),2)),Tm=100*(1-Math.pow((S.rosMoy-1)/(S.rosMoy+1),2));
+  const data=[{type:'heatmap',x:d.f_ghz,y:d.rho,z,colorscale:cs,zmin,zmax,zsmooth:m==='Z'?false:'best',hoverongaps:false,
+      colorbar:{title:{text:cb,side:'right'},thickness:14,len:.9,tickvals:m==='Z'?[0,1,2]:undefined,ticktext:m==='Z'?['Bon','Moyen','Mauvais']:undefined},
+      customdata:d.T_pct,hovertemplate:'f = %{x:.2f} GHz<br>ρ = %{y:.3f}<br>T = %{customdata:.2f} %<extra></extra>'},
+    {type:'contour',x:d.f_ghz,y:d.rho,z:d.regime,showscale:false,hoverinfo:'skip',contours:{start:.5,end:2.5,size:1,coloring:'none'},line:{color:'rgba(255,255,255,.9)',width:1.4,dash:'dash'}},
+    {type:'contour',x:d.f_ghz,y:d.rho,z:d.T_pct,showscale:false,hoverinfo:'skip',contours:{start:Tm,end:Tb,size:Math.max(.5,Tb-Tm),coloring:'none',showlabels:m==='T',labelfont:{size:11,color:'#fff'}},
+      line:{color:'rgba(255,255,255,.95)',width:1.6}},
+    {type:'scatter',mode:'markers',x:[d.f_now],y:[d.rho_now],marker:{symbol:'star',size:17,color:COL.yellow,line:{color:'#000',width:1.3}},name:'Point actuel',hovertemplate:'Point actuel<extra></extra>'}];
+  Plotly.react('c-map',data,lay(title,{margin:{l:62,r:20,t:56,b:52},xaxis:ax('Fréquence (GHz)'),yaxis:ax('ρ = S₂ / S₁'),showlegend:false}),CFG);
+  const el=$('#c-map'); el.removeAllListeners?.('plotly_click');
+  el.on('plotly_click',ev=>{const p=ev.points[0]; if(!p||p.curveNumber>0&&p.curveNumber!==2&&p.curveNumber!==1) return;
+    setVal('f',p.x); fByType[S.type]=S.f; applyRho(p.y); syncUI(); schedule();});
+}
+
+/* ------------------------- Comparaison ------------------------- */
+async function loadCompare(){
+  const id=++seq.cmp; busyOn('sp-compare',true);
+  try{const d=await api('/api/compare',payload()); if(id!==seq.cmp) return; D.compare=d; drawCompare(d);}
+  catch(e){toast('Comparaison : '+e.message);} finally{if(id===seq.cmp) busyOn('sp-compare',false);}
+}
+function drawCompare(d){
+  const g=d.GOR,c=d.GOC, ln=(x,y,n,col)=>({type:'scatter',mode:'lines',x,y,name:n,line:{color:col,width:3},connectgaps:false});
+  const monoR=Math.min(2,(g.regime_f.findIndex(v=>v===3)>=0?d.GOR.fn[g.regime_f.findIndex(v=>v===3)]:2)), monoC=c.regime_f.findIndex(v=>v===3);
+  Plotly.react('c-cmp1',[ln(g.rho,g.T_vs_rho,'GOR (TE₁₀)',COL.cyan),ln(c.rho,c.T_vs_rho,'GOC (TE₁₁)',COL.pink)],
+    lay(`Puissance transmise en fonction de ρ, à f/fc₁ = ${fmtN(d.fn_now,3)}`,{xaxis:ax('ρ = S₂ / S₁'),yaxis:ax('T (%)',{range:[0,101]}),shapes:[vline(d.rho)]}),CFG);
+  const shp=[vline(d.fn_now)];
+  Plotly.react('c-cmp2',[ln(g.fn,g.T_vs_f,'GOR (TE₁₀)',COL.cyan),ln(c.fn,c.T_vs_f,'GOC (TE₁₁)',COL.pink)],
+    lay(`Puissance transmise en fonction de f/fc₁, à ρ = ${fmtN(d.rho,3)}`,{xaxis:ax('f / fc₁'),yaxis:ax('T (%)',{range:[0,101]}),shapes:[...regShapes(g.fn,g.regime_f.map(v=>v===3?3:-1)).map(s=>Object.assign(s,{fillcolor:'rgba(34,211,238,.10)'})),
+      ...regShapes(c.fn,c.regime_f.map(v=>v===3?3:-1)).map(s=>Object.assign(s,{fillcolor:'rgba(244,114,182,.12)'})),...shp]}),CFG);
+  const cell=(o,k)=>{const p=o.point; const st=(()=>{const r={regime:o.regime_now,valid:!!p,s:p}; return classify(r);})();
+    return {p,st}};
+  const rg=cell(g),rc=cell(c), bd=st=>`<span class="badge ${st==='good'?'ok':st==='mid'?'warn':'err'}">${TXT[st]}</span>`;
+  const row=(l,a,b)=>`<tr><td>${l}</td><td class="n">${a}</td><td class="n">${b}</td></tr>`;
+  $('#tb-cmp').innerHTML=`<table class="tb"><tr><th></th><th style="text-align:right;color:#67e8f9">GOR – GOR</th><th style="text-align:right;color:#f9a8d4">GOC – GOC</th></tr>
+   ${row('Guide 1 (mm)',g.dims_mm.map(v=>fmtN(v,2)).join(' × '),'Ø '+fmtN(2*c.dims_mm[0],2))}
+   ${row('Guide 2 (mm)',g.d2_mm.map(v=>fmtN(v,2)).join(' × '),'Ø '+fmtN(2*c.d2_mm[0],2))}
+   ${row('Coefficient |Γ|',fmtN(rg.p?.gamma_abs,4),fmtN(rc.p?.gamma_abs,4))}
+   ${row('Puissance transmise T',rg.p?fmtN(rg.p.T_pct,2)+' %':'—',rc.p?fmtN(rc.p.T_pct,2)+' %':'—')}
+   ${row('ROS',rg.p&&rg.p.ros!=null?fmtN(rg.p.ros,3):'—',rc.p&&rc.p.ros!=null?fmtN(rc.p.ros,3):'—')}
+   ${row('Qualité du couplage',bd(rg.st),bd(rc.st))}
+   ${row('Bande monomode exploitable (fc₁ → fc suivant)',fmtN(g.band_mono_ghz,2)+' GHz',fmtN(c.band_mono_ghz,2)+' GHz')}
+   ${row('Dont bande à bon couplage (ROS ≤ '+S.rosBon+')',fmtN(g.band_good_ghz,2)+' GHz',fmtN(c.band_good_ghz,2)+' GHz')}
+  </table><div class="note" style="margin-top:8px">Fréquence de référence fc₁ = ${fmtN(d.fc_ref_ghz,3)} GHz. Le GOR offre une bande monomode d'une octave (TE₁₀ → TE₂₀), le GOC seulement 1,31 (TE₁₁ → TM₀₁) : sa bande utile est plus étroite.
+  Les bandes sont mesurées entre fc₁ et 2·fc₁ (zone monomode des deux guides, guide 2 propagatif).</div>`;
+}
+
+/* ------------------------- Validation ------------------------- */
+async function loadValid(){
+  const id=++seq.v;
+  try{const d=await api('/api/validate',payload()); if(id!==seq.v) return; D.valid=d; drawValid(d);}
+  catch(e){toast('Validation : '+e.message);}
+}
+function drawValid(d){
+  const rows=d.convergence;
+  if(!rows.length){$('#valid-box').innerHTML='<div class="note">Pas de propagation : validation impossible à cette fréquence.</div>'; Plotly.purge('c-conv'); return;}
+  $('#valid-box').innerHTML=`<table class="tb"><tr><th>Niveau</th><th>Modes (ouv.)</th><th>|Γ|</th><th>T (%)</th><th>|1 − (R+T+P)|</th></tr>
+    ${rows.map(r=>`<tr><td>${r.level}</td><td class="n">${r.n_ap}</td><td class="n">${fmtN(r.gamma,5)}</td><td class="n">${fmtN(r.T_pct,3)}</td><td class="n">${r.balance_err.toExponential(1)}</td></tr>`).join('')}</table>
+    <div class="note" style="margin-top:6px">${d.reciprocity?`Réciprocité : |S₂₁| = ${fmtN(d.reciprocity.s21,6)} et |S₁₂| = ${fmtN(d.reciprocity.s12,6)} (écart ${d.reciprocity.diff.toExponential(1)}).`:'Réciprocité non évaluée (fondamental coupé dans le guide 2).'}</div>`;
+  Plotly.react('c-conv',[{type:'scatter',mode:'lines+markers',x:rows.map(r=>r.n_ap),y:rows.map(r=>r.gamma),line:{color:COL.cyan,width:3},marker:{size:9,color:COL.yellow,line:{color:'#041030',width:1}},name:'|Γ|'}],
+    lay('Convergence de |Γ| avec le nombre de modes de l\'ouverture',{margin:{l:62,r:16,t:48,b:46},xaxis:ax('Nombre de modes dans l\'ouverture',{type:'log'}),yaxis:ax('|Γ|'),showlegend:false}),CFG);
+}
+
+/* ------------------------- événements ------------------------- */
+function wire(){
+  $$('#tabs button').forEach(b=>b.onclick=()=>{
+    activeTab=b.dataset.tab; $$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+    $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+activeTab));
+    if(activeTab!=='fields') setPlay(false);
+    refreshTab(); setTimeout(()=>window.dispatchEvent(new Event('resize')),60);});
+  $('#bt-GOR').onclick=()=>setType('GOR'); $('#bt-GOC').onclick=()=>setType('GOC');
+  $('#level').onchange=e=>{S.level=+e.target.value; schedule();};
+  $('#ros-bon').onchange=e=>{S.rosBon=clamp(parseFloat(e.target.value)||1.5,1.01,5); if(S.rosMoy<=S.rosBon){S.rosMoy=S.rosBon+.5;$('#ros-moy').value=S.rosMoy;} e.target.value=S.rosBon; schedule();};
+  $('#ros-moy').onchange=e=>{S.rosMoy=clamp(parseFloat(e.target.value)||3,S.rosBon+.05,20); e.target.value=S.rosMoy; schedule();};
+  $('#btn-center').onclick=()=>{const r=D.compute; if(!r) return; const lo=Math.max(r.g1.fc_ghz,r.g2.fc_ghz),hi=Math.min(r.g1.fc2_ghz,r.g2.fc2_ghz); if(hi>lo) onParam('f',(lo+hi)/2);};
+  $('#btn-fc2').onclick=()=>{const r=D.compute; if(r) onParam('f',1.15*Math.max(r.g1.fc_ghz,r.g2.fc_ghz));};
+  $$('#pl-plane button').forEach(b=>b.onclick=()=>{S.plane=b.dataset.v; $$('#pl-plane button').forEach(x=>x.classList.toggle('on',x===b)); loadFields();});
+  $$('#pl-view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v; $$('#pl-view button').forEach(x=>x.classList.toggle('on',x===b)); drawLong();});
+  $$('#pl-mapmode button').forEach(b=>b.onclick=()=>{S.mapMode=b.dataset.v; $$('#pl-mapmode button').forEach(x=>x.classList.toggle('on',x===b)); drawMap();});
+  $('#btn-play').onclick=()=>setPlay(!A.on);
+  $('#phase').oninput=e=>{A.phase=e.target.value*Math.PI/180; drawFrame();};
+  const dz=(id,k)=>{let t; $('#'+id).oninput=e=>{S[k]=+e.target.value; $('#'+id+'-lbl').textContent=S[k]+' mm'; clearTimeout(t); t=setTimeout(loadFields,160);};};
+  dz('z1','z1'); dz('z2','z2');
+  $('#smooth').onchange=e=>{S.smooth=e.target.checked; loadFields();};
+  $('#btn-map').onclick=loadMap;
+  let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>$$('.plot').forEach(p=>{if(p.data) Plotly.Plots.resize(p);}),120);});
+}
+
+/* ------------------------- décor : ondes animées de l'en-tête ------------------------- */
+function waves(){
+  const c=$('#wave'),x=c.getContext('2d'); let t=0;
+  const fit=()=>{c.width=c.clientWidth*devicePixelRatio; c.height=c.clientHeight*devicePixelRatio;}; fit(); addEventListener('resize',fit);
+  const cols=['#22d3ee','#a78bfa','#f472b6'];
+  (function draw(){
+    x.clearRect(0,0,c.width,c.height); const w=c.width,h=c.height;
+    cols.forEach((col,k)=>{x.beginPath(); x.lineWidth=2*devicePixelRatio; x.strokeStyle=col; x.globalAlpha=.55-k*.12;
+      for(let i=0;i<=w;i+=6){const u=i/w, amp=h*(.17+.05*k)*(.4+u), y=h/2+Math.sin(u*(9+k*3)-t*(1.1+k*.4))*amp*Math.sin(Math.PI*Math.min(1,u*1.2)); i?x.lineTo(i,y):x.moveTo(i,y);} x.stroke();});
+    t+=.035; requestAnimationFrame(draw);
+  })();
+}
+
+/* ------------------------- démarrage ------------------------- */
+buildControls(); buildPresets(); wire(); syncUI(); waves(); refresh();
+window.addEventListener('load',()=>{ if(window.renderMathInElement) renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false}); });
+</script>
+</body>
+</html>
