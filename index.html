@@ -679,7 +679,8 @@ function quiver(T,A_,ph,zmAmp){
   }
   return {x:X,y:Y};
 }
-const TR={};   // données de chaque carte transverse
+const TR={};   
+  // données de chaque carte transverse
 function drawTrans(div,T,which,gi){
   const A_= which==='E'?{xr:T.Ex_re,xi:T.Ex_im,yr:T.Ey_re,yi:T.Ey_im}:{xr:T.Hx_re,xi:T.Hx_im,yr:T.Hy_re,yi:T.Hy_im};
   const x=T.x,y=T.y; let zm=0;
