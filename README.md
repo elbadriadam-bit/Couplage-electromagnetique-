@@ -176,17 +176,10 @@ Au niveau de la discontinuité :
 
 Pour le guide incident `1` et le guide transmis `2`, les grandeurs principales sont définies par :
 
-\[
-R = |\Gamma|^2
-\]
+* **Puissance réfléchie :** $R = |\Gamma|^2$
+* **Puissance transmise :** $T = |S_{21}|^2$
+* **Rapport d’ondes stationnaires :** $\text{ROS} = \frac{1 + |\Gamma|}{1 - |\Gamma|}$
 
-\[
-T = |S_{21}|^2
-\]
-
-\[
-ROS = \frac{1 + |\Gamma|}{1 - |\Gamma|}
-\]
 
 Les détails de convergence, les limites du modèle et les seuils utilisés pour les voyants sont disponibles dans l'onglet **Modèle & validation** de l'application.
 
