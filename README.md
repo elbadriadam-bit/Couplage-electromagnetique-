@@ -1,85 +1,269 @@
-# WaveCouple — couplage électromagnétique entre guides d'ondes
- 
-Filière : GSR1 – S1                                                                      
-Module : M115 – Propagation électromagnétique                                                                                 
-Étudiant : EL BADRI ADAM - ELHAJI ABIR - NIHAD AYAOU - YASSER BEN ALLA                                                                      
-Année universitaire : 2026–2027                                                                                                          
+# <div align="center">🌊 WaveCouple</div>
 
-## Présentation du projet
- 
-Application web interactive (Python + Flask côté calcul, HTML/JavaScript + Plotly côté affichage) qui étudie
-le raccordement brusque de deux guides d'ondes de sections différentes :
- 
-- **GOR – GOR** : guides rectangulaires, mode fondamental TE₁₀
-- **GOC – GOC** : guides circulaires, mode fondamental TE₁₁
- 
-Elle calcule fréquences de coupure, constantes de propagation, longueurs d'onde guidées, impédances d'onde,
-coefficients de réflexion/transmission, puissances en %, ROS, et trace les cartes de champs E et H
-(sections transverses + plan longitudinal, avec animation), les courbes en fonction de f et de ρ = S₂/S₁,
-la carte 2D de puissance transmise, les voyants bon / moyen / mauvais couplage et la comparaison GOR vs GOC.
- 
-## Contenu du dépôt
- 
-| Fichier | Rôle |
-|---|---|
-| `index.html` | Interface (page web) : commandes, voyants, cartes de champs, courbes, thème bleu nuit |
-| `app.py` | Serveur Flask + moteur physique (raccordement modal avec modes évanescents) |
-| `requirements.txt` | Bibliothèques Python nécessaires (`flask`, `numpy`, `scipy`) |
-| `run.cmd` | Lancement en un double-clic sous Windows (crée `.venv`, installe, démarre, ouvre le navigateur) |
-| `verification_fd.py` | Validation indépendante par volumes finis 2D |
-| `.gitignore` | Fichiers à ne pas envoyer sur GitHub (`.venv`, caches…) |
- 
-## Lancer l'application
- 
-**Windows (le plus simple)** : double-cliquer sur `run.cmd`, puis le navigateur s'ouvre sur <http://127.0.0.1:5000>.
- 
-**À la main (Windows / macOS / Linux)**, dans le terminal de VS Code :
- 
+<div align="center">
+
+**Application interactive de simulation du couplage electromagnetique dans les guides d'ondes**
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![NumPy](https://img.shields.io/badge/NumPy-1.26%2B-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![SciPy](https://img.shields.io/badge/SciPy-1.11%2B-8CAAE6?logo=scipy&logoColor=white)](https://scipy.org/)
+
+[![License](https://img.shields.io/badge/License-Academic-blueviolet)](#license)
+[![Status](https://img.shields.io/badge/Status-Active-success)](#)
+[![Interface](https://img.shields.io/badge/Interface-Web-orange)](#demarrage-rapide)
+
+</div>
+
+---
+
+## 📖 A propos
+
+**WaveCouple** est une application web interactive developpee dans le cadre du module **M115 — Propagation electromagnetique**.
+
+Elle etudie numeriquement le **raccordement brusque de deux guides d'ondes de sections differentes** et permet de visualiser les phenomenes de propagation, reflexion, transmission et couplage modal.
+
+Le moteur physique est implemente en Python avec une methode de **raccordement modal**. L'interface, realisee en HTML, CSS et JavaScript, propose des visualisations Plotly dynamiques et interactives.
+
+---
+
+## 🧠 Guides pris en charge
+
+| Guide | Section | Mode fondamental |
+|:---:|:---:|:---:|
+| **GOR** | Rectangulaire | TE₁₀ |
+| **GOC** | Circulaire | TE₁₁ |
+
+---
+
+## ✨ Fonctionnalites
+
+### ⚡ Analyse electromagnetique
+- Frequences de coupure
+- Constantes de propagation
+- Longueurs d'onde guidees
+- Impedances d'onde
+- Coefficients de reflexion et de transmission
+- Puissances transmises et reflechies
+- Rapport d'ondes stationnaires (**ROS**)
+- Classification du couplage : bon, moyen ou mauvais
+
+### 📊 Visualisation interactive
+- Cartes des champs électriques **E**
+- Cartes des champs magnetiques **H**
+- Sections transverses du guide
+- Plans longitudinaux
+- Animation du champ
+- Courbes selon la frequence
+- Courbes selon le rapport des sections ρ = S₂/S₁
+- Carte 2D de la puissance transmise
+- Comparaison GOR / GOC
+
+### 🔬 Validation scientifique
+- Controle du bilan énergétique R + T
+- Controle de la reciprocite
+- Controle de l'orthonormalite des modes
+- Continuite pour une section identique (ρ = 1)
+- Resolution independante par volumes finis 2D
+
+---
+
+## 🖥️ Apercu de l'application
+
+<div align="center">
+
+> L'application utilise une interface sombre, responsive et interactive, organisee autour d'un panneau de parametres et d'une zone de visualisation scientifique.
+
+</div>
+
+---
+
+## 🚀 Demarrage rapide
+
+### Prerequis
+
+- **Python 3.10 ou superieur**
+- **pip**
+- Navigateur web moderne
+- Connexion Internet pour charger les bibliotheques CDN lors du premier usage
+
+### Option 1 — Windows : lancement en un clic
+
+Double-cliquez sur :
+
+```text
+run.cmd
+```
+
+Le script crée automatiquement l'environnement virtuel, installe les dépendances, démarre Flask et ouvre l'application dans le navigateur.
+
+### Option 2 — Windows, macOS ou Linux
+
 ```bash
+# 1. Creer un environnement virtuel
 python -m venv .venv
-# Windows :   .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+
+# 2. Activer l'environnement virtuel
+# Windows :
+.venv\Scripts\activate
+
+# macOS / Linux :
+source .venv/bin/activate
+
+# 3. Installer les dependances
 pip install -r requirements.txt
+
+# 4. Demarrer l'application
 python app.py
 ```
- 
-Puis ouvrir <http://127.0.0.1:5000>.
- 
-> L'interface charge Plotly, KaTeX et les polices depuis Internet (CDN) : une connexion est nécessaire à la première ouverture.
- 
-## Tests et validation
- 
-```bash
-python app.py --selftest      # orthonormalité des modes, ρ = 1, bilan R+T=1, réciprocité, convergence
-python verification_fd.py     # comparaison avec une résolution indépendante par volumes finis 2D
+
+Puis ouvrez :
+
+```text
+http://127.0.0.1:5000
 ```
- 
-Résultats de référence (WR-90, 11 GHz) : écart de |Γ| avec les volumes finis d'environ 0,2 %, bilan énergétique
-vérifié à la précision machine (~10⁻¹⁶).
- 
-## Modèle en bref
- 
-Raccordement modal (*mode matching*) en z = 0 : développement des champs sur la base complète des modes TE/TM de
-chaque guide (modes évanescents inclus), continuité de **E** dans l'ouverture commune et de **H** dans l'ouverture,
-champ nul sur la bride métallique. Hypothèses : conducteurs parfaits, air, guides coaxiaux, discontinuité abrupte,
-excitation par le fondamental. Détails, seuils des voyants et limites : onglet **Modèle & validation** de l'application.
- 
-## Mettre le projet sur GitHub
- 
+
+---
+
+## 🧪 Tests et validation
+
+### Self-tests integres
+
 ```bash
-git init
-git add .
-git commit -m "WaveCouple : couplage entre guides d'ondes"
-git branch -M main
-git remote add origin https://github.com/<votre-compte>/<votre-depot>.git
-git push -u origin main
+python app.py --selftest
 ```
- 
-**Important** : GitHub Pages n'héberge que des pages statiques et ne peut pas exécuter `app.py`. Pour mettre le site en
-ligne, utiliser un hébergeur Python (par exemple Render ou PythonAnywhere) :
- 
-- Build : `pip install -r requirements.txt gunicorn`
-- Start : `gunicorn app:app`
- 
-Pour la démonstration orale (livrable L6), le plus fiable reste de lancer l'application en local avec `run.cmd`.
- 
+
+Les contrôles vérifient notamment :
+
+- l'orthonormalite des modes ;
+- le cas limite ρ = 1 ;
+- le bilan énergétique R + T = 1 ;
+- la reciprocité ;
+- la convergence numerique.
+
+### Validation par volumes finis
+
+```bash
+python verification-fd.py
+```
+
+Cette méthode indépendante compare les résultats du raccordement modal à une résolution numérique 2D par volumes finis.
+
+---
+
+## ⚙️ Principe de calcul
+
+Le raccordement modal utilise une decomposition des champs dans la base des modes propres des guides.
+
+### Hypotheses
+
+- conducteurs parfaits ;
+- guide rempli d'air ;
+- guides parfaitement coaxiaux ;
+- discontinuite brusque en `z = 0` ;
+- excitation par le mode fondamental ;
+- modes evanescents inclus dans le modele.
+
+### Formulation
+
+Au niveau de la discontinuité :
+
+1. les champs électriques sont décomposés sur les modes de chaque guide ;
+2. le champ électrique est rendu continu dans l'ouverture commune ;
+3. le champ est annulé sur la bride métallique ;
+4. la continuité du champ magnétique est imposée par projection ;
+5. les coefficients réfléchis et transmis sont reconstruits à partir des amplitudes modales.
+
+Pour le guide incident `1` et le guide transmis `2`, les grandeurs principales sont définies par :
+
+\[
+R = |\Gamma|^2
+\]
+
+\[
+T = |S_{21}|^2
+\]
+
+\[
+ROS = \frac{1 + |\Gamma|}{1 - |\Gamma|}
+\]
+
+Les détails de convergence, les limites du modèle et les seuils utilisés pour les voyants sont disponibles dans l'onglet **Modèle & validation** de l'application.
+
+---
+
+## 🗂️ Structure du projet
+
+```text
+Couplage-electromagnetique-
+├── app.py                  # Serveur Flask et moteur electromagnetique
+├── index.html              # Interface web interactive
+├── requirements.txt        # Dependances Python
+├── run.cmd                 # Lanceur automatique pour Windows
+├── verification-fd.py      # Validation independente par volumes finis
+├── .gitignore              # Fichiers exclus du depot
+└── README.md               # Documentation du projet
+```
+
+---
+
+## 🛠️ Technologies utilisees
+
+| Domaine | Technologies |
+|:---|:---|
+| Serveur | Python, Flask |
+| Calcul scientifique | NumPy, SciPy |
+| Interface | HTML5, CSS3, JavaScript |
+| Graphiques | Plotly.js |
+| Formules scientifiques | KaTeX |
+| Outils | Python venv, pip |
+
+---
+
+## 🌐 Publication en ligne
+
+GitHub Pages ne peut pas exécuter `app.py`, car il héberge uniquement des contenus statiques.
+
+Pour publier l'application sur un service Python, utilisez par exemple Render ou PythonAnywhere avec :
+
+```text
+Build : pip install -r requirements.txt gunicorn
+Start : gunicorn app:app
+```
+
+Pour une demonstration locale ou une présentation orale, le lancement via `run.cmd` reste le mode le plus simple.
+
+---
+
+## 👥 Equipe
+
+<div align="center">
+
+| Filiere | Module | Année universitaire |
+|:---:|:---:|:---:|
+| GSR1 — S1 | M115 — Propagation electromagnetique | 2026–2027 |
+
+</div>
+
+**Etudiants :**
+
+- EL BADRI ADAM
+- ELHAJI ABIR
+- NIHAD AYAOU
+- YASSER BEN ALLA
+
+---
+
+## 📌 Licence
+
+Projet académique développé à des fins d'apprentissage, de simulation et de validation pédagogique.
+
+---
+
+<div align="center">
+
+### ⚡ WaveCouple — Visualiser, calculer, comprendre
+
+**Propagation électromagnétique — Guides d'ondes — Couplage modal**
+
+</div>
