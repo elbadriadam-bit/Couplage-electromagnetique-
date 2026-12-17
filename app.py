@@ -48,11 +48,13 @@ from __future__ import annotations
 import math
 import os
 import sys
+import traceback
 from functools import lru_cache
 
 import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
 from scipy.special import jn_zeros, jnp_zeros, jv
+from werkzeug.exceptions import HTTPException
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 C0 = 299_792_458.0          # vitesse de la lumiere (m/s)
@@ -576,6 +578,26 @@ def validation(kind, d1, d2, f):
 app = Flask(__name__, static_folder=None)
 
 
+@app.after_request
+def add_cors(resp):
+    """Autorise la page a appeler l'API meme si elle est ouverte depuis un autre
+    port (extension 'Live Server' de VS Code, par ex. http://127.0.0.1:5500)."""
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    return resp
+
+
+@app.errorhandler(Exception)
+def on_error(e):
+    """Toute erreur renvoie du JSON lisible (jamais une page HTML) + trace dans le terminal."""
+    if isinstance(e, HTTPException):
+        return jsonify(error=f"{e.code} {e.name}"), e.code
+    traceback.print_exc()
+    return jsonify(error=f"Erreur interne du calcul : {type(e).__name__}: {e}"), 500
+
+
 @app.get("/")
 def index():
     return send_from_directory(BASE_DIR, "index.html")
@@ -826,4 +848,3 @@ if __name__ == "__main__":
     cloud = "PORT" in os.environ
     print(f"\n  WaveCouple demarre -> http://127.0.0.1:{port}\n")
     app.run(host="0.0.0.0" if cloud else "127.0.0.1", port=port, debug=False, threaded=True)
-
