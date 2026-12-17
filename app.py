@@ -46,6 +46,7 @@ precision), singularites d'arete traitees par convergence seulement.
 from __future__ import annotations
 
 import math
+import mimetypes
 import os
 import sys
 import traceback
@@ -56,7 +57,9 @@ from flask import Flask, jsonify, request, send_from_directory
 from scipy.special import jn_zeros, jnp_zeros, jv
 from werkzeug.exceptions import HTTPException
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Dossier des ressources (index.html, vendor/) : dossier du script, ou dossier
+# temporaire d'extraction (sys._MEIPASS) quand l'application est empaquetee en .exe.
+BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 C0 = 299_792_458.0          # vitesse de la lumiere (m/s)
 ETA0 = 376.730313668        # impedance du vide (ohm)
 PI = math.pi
@@ -598,9 +601,21 @@ def on_error(e):
     return jsonify(error=f"Erreur interne du calcul : {type(e).__name__}: {e}"), 500
 
 
+# Sous Windows, le registre peut declarer .css / .js en "text/plain" : le navigateur
+# ignorerait alors la feuille de style. On fixe explicitement les types utiles.
+for _ext, _mime in ((".css", "text/css"), (".js", "application/javascript"), (".woff2", "font/woff2")):
+    mimetypes.add_type(_mime, _ext)
+
+
 @app.get("/")
 def index():
     return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.get("/vendor/<path:filename>")
+def vendor(filename):
+    """Bibliotheques embarquees (Plotly, KaTeX, polices) : l'application marche hors ligne."""
+    return send_from_directory(os.path.join(BASE_DIR, "vendor"), filename)
 
 
 @app.get("/health")
