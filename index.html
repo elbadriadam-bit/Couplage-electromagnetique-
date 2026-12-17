@@ -177,6 +177,7 @@ table.tb.tight td:first-child,table.tb.tight th:first-child{text-align:left}
 .theory p,.theory li{color:#cfdcfb}
 .theory ul{padding-left:20px;margin:6px 0}
 .theory .eq{overflow-x:auto;padding:4px 0}
+.banner code{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}
 .theory code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:rgba(34,211,238,.1);padding:1px 6px;border-radius:6px;color:#a5f3fc}
 footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:12px;padding:6px 0 26px}
 </style>
@@ -243,6 +244,16 @@ footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:
 
 <!-- ================= ZONE PRINCIPALE ================= -->
 <main>
+  <div id="backend-banner" class="banner err" style="display:none;flex-direction:column;gap:8px">
+    <b>⛔ Le moteur de calcul Python ne répond pas — c'est pour cela que la page est vide.</b>
+    <span>Cette page est ouverte depuis <code id="bb-origin"></code>, mais tous les calculs sont faits par <code>app.py</code> (serveur Flask). Pour remplir le site :</span>
+    <ol style="margin:0;padding-left:20px">
+      <li>Démarrez le serveur : double-clic sur <code>run.cmd</code> (Windows), ou dans le terminal de VS Code : <code>pip install -r requirements.txt</code> puis <code>python app.py</code>.</li>
+      <li>Ouvrez <b>http://127.0.0.1:5000</b> dans le navigateur. (Ni un fichier local, ni GitHub Pages : ils ne peuvent pas exécuter Python.)</li>
+    </ol>
+    <span class="note">La page réessaie toute seule toutes les 3 s : dès que le serveur tourne, elle se remplit.</span>
+    <div><button class="btn primary" id="bb-retry">Réessayer maintenant</button></div>
+  </div>
   <div class="status-row">
     <div class="card led-card">
       <h3>Qualité du couplage</h3>
@@ -494,14 +505,37 @@ function buildPresets(){
 /* ------------------------- API ------------------------- */
 let busy=0;
 function progress(on){busy+=on?1:-1; const p=$('#progress'); p.style.opacity=busy>0?1:0; p.style.width=busy>0?'70%':'100%'; if(busy<=0){busy=0;setTimeout(()=>p.style.width='0',350);}}
+/* Le calcul est fait par app.py (Flask). API = adresse du serveur : '' si la page est servie par Flask,
+   sinon on essaie automatiquement http://127.0.0.1:5000 (cas de « Live Server » de VS Code). */
+let API='', poll=null;
+class NoBackend extends Error{}
+async function probe(base){
+  try{const r=await fetch(base+'/health',{cache:'no-store'}); const j=await r.json(); return !!(j&&j.ok);}catch(e){return false;}
+}
+async function findBackend(){
+  for(const base of [...new Set([API,'','http://127.0.0.1:5000','http://localhost:5000'])]){
+    if(await probe(base)){API=base; return true;}
+  }
+  return false;
+}
+function showDown(){
+  const o=location.protocol==='file:'?'un fichier local (file://)':location.origin;
+  $('#bb-origin').textContent=o; $('#backend-banner').style.display='flex';
+  if(!poll) poll=setInterval(async()=>{ if(await findBackend()){hideDown(); refresh();} },3000);
+}
+function hideDown(){$('#backend-banner').style.display='none'; clearInterval(poll); poll=null;}
 async function api(path,body){
   progress(true);
   try{
-    const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const j=await r.json().catch(()=>({error:'Réponse invalide du serveur'}));
-    if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j;
+    let r; try{ r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+    catch(e){ showDown(); throw new NoBackend('Moteur de calcul injoignable'); }
+    let j=null; try{ j=JSON.parse(await r.text()); }catch(e){}
+    if(j===null){ showDown(); throw new NoBackend('Le serveur n\'a pas renvoyé de JSON (HTTP '+r.status+')'); }
+    if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
+    return j;
   } finally{progress(false);}
 }
+function fail(prefix,e){ if(e instanceof NoBackend) return; toast(prefix+e.message); }
 function toast(msg){const t=$('#toast'); t.style.display='block'; t.innerHTML=`<div class="banner err">${msg}</div>`; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',6000);}
 function payload(extra){
   enforce();
@@ -515,7 +549,7 @@ async function refresh(){
   try{
     const r=await api('/api/compute',payload()); if(id!==seq.c) return;
     D.compute=r; renderCompute(r); refreshTab();
-  }catch(e){toast('Erreur de calcul : '+e.message);}
+  }catch(e){fail('Erreur de calcul : ',e);}
 }
 function refreshTab(){
   ({fields:loadFields,curves:loadSweep,map:loadMap,compare:loadCompare,theory:loadValid})[activeTab]?.();
@@ -626,7 +660,7 @@ async function loadFields(){
     const d=await api('/api/fields',payload({plane:S.plane,z1:S.z1,z2:S.z2,smooth:S.smooth}));
     if(id!==seq.f) return;
     D.fields=d; if(!d.valid){clearFields(); return;} buildFields(d);
-  }catch(e){toast('Champs : '+e.message);} finally{if(id===seq.f) busyOn('sp-fields',false);}
+  }catch(e){fail('Champs : ',e);} finally{if(id===seq.f) busyOn('sp-fields',false);}
 }
 function clearFields(){['pl-long','pl-e1','pl-e2','pl-h1','pl-h2'].forEach(i=>Plotly.purge(i)); F=null;
   $('#pl-long').innerHTML='<div class="note" style="padding:40px;text-align:center">Pas de propagation (f &lt; fc₁) : aucun champ à afficher.</div>';}
@@ -679,8 +713,7 @@ function quiver(T,A_,ph,zmAmp){
   }
   return {x:X,y:Y};
 }
-const TR={};   
-  // données de chaque carte transverse
+const TR={};   // données de chaque carte transverse
 function drawTrans(div,T,which,gi){
   const A_= which==='E'?{xr:T.Ex_re,xi:T.Ex_im,yr:T.Ey_re,yi:T.Ey_im}:{xr:T.Hx_re,xi:T.Hx_im,yr:T.Hy_re,yi:T.Hy_im};
   const x=T.x,y=T.y; let zm=0;
@@ -721,7 +754,7 @@ function setPlay(on){A.on=on; $('#btn-play').textContent=on?'⏸ Pause':'▶ Ani
 async function loadSweep(){
   const id=++seq.s; busyOn('sp-curves',true);
   try{const d=await api('/api/sweep',payload()); if(id!==seq.s) return; D.sweep=d; drawCurves(d);}
-  catch(e){toast('Courbes : '+e.message);} finally{if(id===seq.s) busyOn('sp-curves',false);}
+  catch(e){fail('Courbes : ',e);} finally{if(id===seq.s) busyOn('sp-curves',false);}
 }
 function rosClip(ros,g){return ros.map((v,i)=>v!=null?Math.min(v,8):(g[i]!=null&&g[i]>.999?8:null));}
 function drawCurves(d){
@@ -761,7 +794,7 @@ async function loadMap(){
   const id=++seq.m; busyOn('sp-map',true);
   try{const d=await api('/api/map',payload({rho_min:parseFloat($('#rmin').value)||.2,rho_max:parseFloat($('#rmax').value)||2.5,n_f:64,n_rho:54}));
     if(id!==seq.m) return; D.map=d; drawMap();}
-  catch(e){toast('Carte : '+e.message);} finally{if(id===seq.m) busyOn('sp-map',false);}
+  catch(e){fail('Carte : ',e);} finally{if(id===seq.m) busyOn('sp-map',false);}
 }
 function drawMap(){
   const d=D.map; if(!d) return; const m=S.mapMode;
@@ -789,7 +822,7 @@ function drawMap(){
 async function loadCompare(){
   const id=++seq.cmp; busyOn('sp-compare',true);
   try{const d=await api('/api/compare',payload()); if(id!==seq.cmp) return; D.compare=d; drawCompare(d);}
-  catch(e){toast('Comparaison : '+e.message);} finally{if(id===seq.cmp) busyOn('sp-compare',false);}
+  catch(e){fail('Comparaison : ',e);} finally{if(id===seq.cmp) busyOn('sp-compare',false);}
 }
 function drawCompare(d){
   const g=d.GOR,c=d.GOC, ln=(x,y,n,col)=>({type:'scatter',mode:'lines',x,y,name:n,line:{color:col,width:3},connectgaps:false});
@@ -821,7 +854,7 @@ function drawCompare(d){
 async function loadValid(){
   const id=++seq.v;
   try{const d=await api('/api/validate',payload()); if(id!==seq.v) return; D.valid=d; drawValid(d);}
-  catch(e){toast('Validation : '+e.message);}
+  catch(e){fail('Validation : ',e);}
 }
 function drawValid(d){
   const rows=d.convergence;
@@ -872,7 +905,9 @@ function waves(){
 }
 
 /* ------------------------- démarrage ------------------------- */
-buildControls(); buildPresets(); wire(); syncUI(); waves(); refresh();
+buildControls(); buildPresets(); wire(); syncUI(); waves();
+$('#bb-retry').onclick=async()=>{ if(await findBackend()){hideDown(); refresh();} };
+findBackend().then(ok=>{ if(ok) refresh(); else showDown(); });
 window.addEventListener('load',()=>{ if(window.renderMathInElement) renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false}); });
 </script>
 </body>
