@@ -3,11 +3,12 @@ REM ============================================================
 REM  WaveCouple - lancement en un double-clic (Windows)
 REM  1) cree l'environnement virtuel .venv (premiere fois)
 REM  2) installe les bibliotheques de requirements.txt
-REM  3) demarre le serveur et ouvre le navigateur
+REM  3) ouvre l'application dans une fenetre native (desktop.py)
+REM     Mode navigateur :  run.cmd --browser
 REM ============================================================
 setlocal
 cd /d "%~dp0"
-title WaveCouple - serveur local
+title WaveCouple
 chcp 65001 >nul
 
 REM --- 1. trouver Python -------------------------------------
@@ -19,7 +20,7 @@ if not defined PY (
 if not defined PY (
   echo.
   echo [ERREUR] Python est introuvable.
-  echo Installez Python 3.10 ou plus recent depuis https://www.python.org/downloads/
+  echo Installez Python 3.11 ou plus recent depuis https://www.python.org/downloads/
   echo et cochez "Add python.exe to PATH" pendant l'installation.
   echo.
   pause
@@ -46,14 +47,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
-REM --- 4. ouvrir le navigateur puis lancer le serveur --------
+REM --- 4. lancer l'application (fenetre native) --------------
 echo.
-echo  WaveCouple demarre sur  http://127.0.0.1:5000
-echo  (fermez cette fenetre ou faites Ctrl+C pour arreter)
+echo  WaveCouple demarre dans sa propre fenetre ...
+echo  (fermez la fenetre de l'application pour tout arreter)
 echo.
-start "" cmd /c "timeout /t 3 /nobreak >nul && start http://127.0.0.1:5000"
-".venv\Scripts\python.exe" app.py
+".venv\Scripts\python.exe" desktop.py %*
 
 echo.
-echo Le serveur s'est arrete.
+echo WaveCouple s'est arrete.
 pause
