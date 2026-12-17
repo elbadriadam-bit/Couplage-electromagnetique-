@@ -25,7 +25,7 @@
   --r:18px;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;background:#030816}
 body{
   margin:0; color:var(--txt); font:14px/1.55 Inter,system-ui,sans-serif; min-height:100vh;
   background:
@@ -63,13 +63,13 @@ header.top canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55;z
 aside.controls{position:sticky;top:14px;align-self:start;max-height:calc(100vh - 28px);overflow:auto;padding:18px 18px 12px;scrollbar-width:thin;scrollbar-color:#2a4ba8 transparent}
 @media(max-width:1100px){aside.controls{position:static;max-height:none}}
 .sec{margin-bottom:16px}
-.sec-t{display:flex;align-items:center;gap:8px;font:600 11.5px 'Space Grotesk';letter-spacing:1.4px;text-transform:uppercase;color:var(--cyan);margin:0 0 10px}
+.sec-t{display:flex;align-items:center;gap:8px;font:600 11.5px 'Space Grotesk',sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--cyan);margin:0 0 10px}
 .sec-t::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(15,32,90,.5);
-  color:#b8c9f2;font:600 13px 'Space Grotesk';cursor:pointer;transition:.2s}
-.seg button small{font:400 11px Inter;color:var(--dim)}
+  color:#b8c9f2;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer;transition:.2s}
+.seg button small{font:400 11px Inter,system-ui,sans-serif;color:var(--dim)}
 .seg button:hover{border-color:#5b8bff;transform:translateY(-1px)}
 .seg button.on{background:linear-gradient(135deg,#1d4ed8,#7c3aed 60%,#db2777);border-color:transparent;color:#fff;box-shadow:0 6px 24px rgba(99,102,241,.5)}
 .seg button.on small{color:#e0e7ff}
@@ -79,13 +79,13 @@ aside.controls{position:sticky;top:14px;align-self:start;max-height:calc(100vh -
 .row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
 .row-h label{font-size:12.5px;color:#c4d4f7}
 .num{display:flex;align-items:center;gap:5px}
-.num input{width:74px;background:rgba(3,10,40,.7);border:1px solid var(--line);border-radius:8px;color:#fff;padding:3px 6px;text-align:right;font:500 12.5px 'JetBrains Mono';outline:none}
+.num input{width:74px;background:rgba(3,10,40,.7);border:1px solid var(--line);border-radius:8px;color:#fff;padding:3px 6px;text-align:right;font:500 12.5px 'JetBrains Mono',monospace;outline:none}
 .num input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
 .num span{font-size:11.5px;color:var(--mut);min-width:26px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;outline:none;background:linear-gradient(90deg,#1e40af,#22d3ee 55%,#a78bfa);opacity:.9}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 14px var(--cyan);cursor:pointer}
 input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 14px var(--cyan);cursor:pointer}
-select,.btn{background:rgba(15,32,90,.6);color:#e8f0ff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:500 12.5px Inter;cursor:pointer;outline:none}
+select,.btn{background:rgba(15,32,90,.6);color:#e8f0ff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;outline:none}
 select{width:100%}
 select:focus{border-color:var(--cyan)}
 .btn{transition:.2s}
@@ -110,15 +110,15 @@ main{min-width:0;display:flex;flex-direction:column;gap:16px}
 .lamp-w.on{color:#fff;font-weight:600}
 .lamp-w.on .lamp{filter:none;box-shadow:0 0 18px var(--c),0 0 52px var(--c);animation:pulse 2.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 28px var(--c),0 0 78px var(--c)}}
-.verdict{font:700 21px 'Space Grotesk';min-height:30px}
+.verdict{font:700 21px 'Space Grotesk',sans-serif;min-height:30px}
 .verdict.good{color:#4ade80}.verdict.mid{color:#fbbf24}.verdict.bad{color:#f87171}.verdict.off{color:var(--mut)}
 .sub{font-size:12.5px;color:#b5c6ee}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .kpi{padding:13px 15px;position:relative;overflow:hidden}
 .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--cyan));box-shadow:0 0 14px var(--c,var(--cyan))}
 .kpi .l{font-size:11.5px;color:var(--mut);letter-spacing:.3px}
-.kpi .v{font:700 25px 'Space Grotesk';margin-top:2px;color:#fff}
-.kpi .v small{font:500 12px Inter;color:var(--mut);margin-left:3px}
+.kpi .v{font:700 25px 'Space Grotesk',sans-serif;margin-top:2px;color:#fff}
+.kpi .v small{font:500 12px Inter,system-ui,sans-serif;color:var(--mut);margin-left:3px}
 .kpi .s{font-size:11.5px;color:var(--dim);margin-top:1px}
 
 .banner{padding:10px 14px;border-radius:12px;font-size:13px;border:1px solid;display:flex;gap:9px;align-items:flex-start}
@@ -128,7 +128,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:16px}
 .banner.info{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.35);color:#a5f3fc}
 
 nav.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgba(8,18,56,.6);border:1px solid var(--line2)}
-nav.tabs button{flex:1;min-width:110px;border:0;background:transparent;color:#9fb4e6;padding:10px 12px;border-radius:11px;font:600 13px 'Space Grotesk';cursor:pointer;transition:.2s}
+nav.tabs button{flex:1;min-width:110px;border:0;background:transparent;color:#9fb4e6;padding:10px 12px;border-radius:11px;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer;transition:.2s}
 nav.tabs button:hover{color:#fff;background:rgba(60,100,220,.18)}
 nav.tabs button.on{color:#fff;background:linear-gradient(135deg,rgba(14,165,233,.85),rgba(124,58,237,.85));box-shadow:0 6px 22px rgba(99,102,241,.45)}
 section.tab{display:none}
@@ -142,7 +142,7 @@ section.tab.on{display:block;animation:fade .35s}
 .card h3.t i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--cyan));box-shadow:0 0 10px var(--c,var(--cyan))}
 .plot{width:100%}
 table.tb{width:100%;border-collapse:collapse;font-size:13px}
-table.tb th{font:600 11.5px 'Space Grotesk';letter-spacing:.8px;text-transform:uppercase;color:var(--cyan);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+table.tb th{font:600 11.5px 'Space Grotesk',sans-serif;letter-spacing:.8px;text-transform:uppercase;color:var(--cyan);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 table.tb td{padding:7px 8px;border-bottom:1px solid var(--line2);color:#dbe7ff}
 table.tb td:first-child{color:#aebfea}
 table.tb td.n{font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right}
@@ -150,28 +150,34 @@ table.tb tr:hover td{background:rgba(60,100,220,.09)}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600}
 .badge.ok{background:rgba(52,211,153,.18);color:#6ee7b7}.badge.warn{background:rgba(167,139,250,.2);color:#c4b5fd}.badge.err{background:rgba(248,113,113,.2);color:#fca5a5}
 .pbar{display:flex;height:34px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#050c33}
-.pbar div{display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono';color:#041030;white-space:nowrap;overflow:hidden;transition:width .5s}
+.pbar div{display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono',monospace;color:#041030;white-space:nowrap;overflow:hidden;transition:width .5s}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .cut{display:flex;flex-wrap:wrap;gap:6px}
-.cut span{font:500 11.5px 'JetBrains Mono';padding:3px 8px;border-radius:8px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.28);color:#a5f3fc}
+.cut span{font:500 11.5px 'JetBrains Mono',monospace;padding:3px 8px;border-radius:8px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.28);color:#a5f3fc}
 .cut span.f{background:rgba(250,204,21,.13);border-color:rgba(250,204,21,.45);color:#fde68a}
 .toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 16px;margin-bottom:14px}
 .toolbar .grp{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#c4d4f7}
 .toolbar input[type=range]{width:130px}
 .pill{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.pill button{border:0;background:rgba(15,32,90,.5);color:#b8c9f2;padding:6px 12px;font:600 12px Inter;cursor:pointer}
+.pill button{border:0;background:rgba(15,32,90,.5);color:#b8c9f2;padding:6px 12px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
 .pill button.on{background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff}
 .note{font-size:12px;color:var(--dim)}
 .spin{position:relative}
-.spin.busy::after{content:"Calcul en cours…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,12,45,.62);border-radius:var(--r);color:#a5f3fc;font:600 14px 'Space Grotesk';z-index:5;backdrop-filter:blur(2px)}
+.spin.busy::after{content:"Calcul en cours…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,12,45,.62);border-radius:var(--r);color:#a5f3fc;font:600 14px 'Space Grotesk',sans-serif;z-index:5;backdrop-filter:blur(2px)}
 #toast{position:fixed;right:18px;bottom:18px;z-index:100;max-width:420px;display:none}
+.eqgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:1300px){.eqgrid{grid-template-columns:minmax(0,1fr)}}
+.tscroll{overflow-x:auto}
+table.tb.tight th,table.tb.tight td{padding:7px 6px;white-space:nowrap;font-size:12.5px}
+table.tb.tight td{text-align:right}
+table.tb.tight td:first-child,table.tb.tight th:first-child{text-align:left}
 .theory h3{font-size:16px;margin:20px 0 8px;color:#fff}
 .theory h3 span{color:var(--cyan)}
 .theory p,.theory li{color:#cfdcfb}
 .theory ul{padding-left:20px;margin:6px 0}
 .theory .eq{overflow-x:auto;padding:4px 0}
-.theory code{font-family:'JetBrains Mono';font-size:12.5px;background:rgba(34,211,238,.1);padding:1px 6px;border-radius:6px;color:#a5f3fc}
+.theory code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:rgba(34,211,238,.1);padding:1px 6px;border-radius:6px;color:#a5f3fc}
 footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:12px;padding:6px 0 26px}
 </style>
 </head>
@@ -340,7 +346,7 @@ footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:
 
   <!-- ---- Théorie & validation ---- -->
   <section class="tab" id="tab-theory">
-    <div class="grid2">
+    <div class="grid2 eqgrid">
       <div class="card pad theory">
         <h3 style="margin-top:0"><span>1 ·</span> Hypothèses</h3>
         <ul>
@@ -351,25 +357,25 @@ footer{position:relative;z-index:1;text-align:center;color:var(--dim);font-size:
         <h3><span>2 ·</span> Modes de propagation</h3>
         <div class="eq">$$f_c^{(mn)}=\frac c2\sqrt{\Big(\tfrac ma\Big)^2+\Big(\tfrac nb\Big)^2}\quad(\text{GOR}),\qquad f_c^{\mathrm{TE}_{11}}=\frac{c\,p'_{11}}{2\pi R},\ p'_{11}=1{,}8412\quad(\text{GOC})$$</div>
         <div class="eq">$$\beta=\sqrt{k_0^2-k_c^2},\quad \lambda_g=\frac{2\pi}{\beta},\quad Z_{TE}=\eta_0\frac{k_0}{\beta},\quad Z_{TM}=\eta_0\frac{\beta}{k_0}$$</div>
-        <p>Sous la coupure ($f<f_c$), $\beta=-j\alpha$ : le mode est évanescent, sans transport de puissance, et son impédance est purement imaginaire.</p>
+        <p>Sous la coupure ($f&lt;f_c$), $\beta=-j\alpha$ : le mode est évanescent, sans transport de puissance, et son impédance est purement imaginaire.</p>
         <h3><span>3 ·</span> Modèle de couplage : raccordement modal</h3>
         <p>Dans chaque guide, le champ transverse est développé sur tous les modes TE/TM, normalisés par $\iint |\mathbf e_i|^2dS=1$ :</p>
         <div class="eq">$$\mathbf E_t=\sum_i (A_i e^{-j\beta_i z}+B_i e^{j\beta_i z})\,\mathbf e_i,\qquad \mathbf H_t=\sum_i Y_i (A_i e^{-j\beta_i z}-B_i e^{j\beta_i z})\,\hat z\times\mathbf e_i$$</div>
         <p>En $z=0$ : $\mathbf E_t$ est nul sur la bride, et continu dans l'ouverture $S_c=S_1\cap S_2$ ; $\mathbf H_t$ est continu dans $S_c$. Avec le champ d'ouverture développé sur les modes de la section $S_c$ ($\mathbf E_a=\sum_p x_p\mathbf e_p$) et les intégrales de recouvrement $M_{kp}=\iint_{S_c}\mathbf e_k\cdot\mathbf e_p\,dS$ :</p>
         <div class="eq">$$\mathbf a+\mathbf b=M_1\mathbf x,\quad \mathbf c=M_2\mathbf x,\quad \big(M_1^{T}Y_1M_1+M_2^{T}Y_2M_2\big)\,\mathbf x=2M_1^{T}Y_1\mathbf a$$</div>
-        <p>Seuls les modes symétriques sont excités : TE<sub>mn</sub>/TM<sub>mn</sub> avec $m$ impair, $n$ pair (GOR) ; TE<sub>1n</sub>/TM<sub>1n</sub> (GOC). Les modes évanescents ($f<f_c$) sont conservés : ils stockent de l'énergie réactive au voisinage de la jonction et fixent la phase et le module de $\Gamma$. Le niveau « 1 » du sélecteur de précision les supprime (modèle du fondamental seul).</p>
+        <p>Seuls les modes symétriques sont excités : TE<sub>mn</sub>/TM<sub>mn</sub> avec $m$ impair, $n$ pair (GOR) ; TE<sub>1n</sub>/TM<sub>1n</sub> (GOC). Les modes évanescents ($f&lt;f_c$) sont conservés : ils stockent de l'énergie réactive au voisinage de la jonction et fixent la phase et le module de $\Gamma$. Le niveau « 1 » du sélecteur de précision les supprime (modèle du fondamental seul).</p>
         <h3><span>4 ·</span> Grandeurs calculées</h3>
         <div class="eq">$$\Gamma=b_1,\quad S_{21}=c_1\sqrt{\tfrac{\mathrm{Re}\,Y_{2,1}}{\mathrm{Re}\,Y_{1,1}}},\quad R=|\Gamma|^2,\quad T=|S_{21}|^2,\quad \mathrm{ROS}=\frac{1+|\Gamma|}{1-|\Gamma|},\quad RL=-20\log_{10}|\Gamma|$$</div>
         <div class="eq">$$R+T+P_{\text{modes sup.}}=1\qquad(\text{bilan énergétique})$$</div>
       </div>
       <div class="card pad theory">
         <h3 style="margin-top:0"><span>5 ·</span> Seuils des voyants</h3>
-        <table class="tb">
-          <tr><th>Voyant</th><th>ROS</th><th>|Γ|</th><th>RL</th><th>Réfléchi</th><th>Perte de désadaptation</th></tr>
+        <div class="tscroll"><table class="tb tight">
+          <tr><th>Voyant</th><th>ROS</th><th>|Γ|</th><th>RL</th><th>Réfléchi</th><th>Pertes (IL)</th></tr>
           <tr><td><span class="badge ok">Bon</span></td><td class="n">≤ 1,5</td><td class="n">≤ 0,20</td><td class="n">≥ 14 dB</td><td class="n">≤ 4 %</td><td class="n">≤ 0,18 dB</td></tr>
           <tr><td><span class="badge" style="background:rgba(245,158,11,.2);color:#fcd34d">Moyen</span></td><td class="n">1,5 – 3</td><td class="n">0,20 – 0,50</td><td class="n">6 – 14 dB</td><td class="n">4 – 25 %</td><td class="n">0,18 – 1,25 dB</td></tr>
           <tr><td><span class="badge err">Mauvais</span></td><td class="n">&gt; 3</td><td class="n">&gt; 0,50</td><td class="n">&lt; 6 dB</td><td class="n">&gt; 25 %</td><td class="n">&gt; 1,25 dB</td></tr>
-        </table>
+        </table></div>
         <p>Justification : ROS ≤ 1,5 est la spécification usuelle d'une interconnexion hyperfréquence passive (moins de 4 % de puissance renvoyée vers la source, perte inférieure à 0,2 dB). ROS = 3 correspond à un quart de la puissance réfléchie : au-delà, la source voit une désadaptation sévère (instabilité des amplificateurs, ondulations en bande, tenue en puissance des guides). Ces seuils sont modifiables dans le panneau de commande ; si le fondamental est coupé dans l'un des guides, le voyant est toujours « mauvais ».</p>
         <h3><span>6 ·</span> Validation numérique</h3>
         <div id="valid-box"></div>
@@ -530,7 +536,7 @@ function intervals(xs,flag){const o=[];let s=null;for(let i=0;i<xs.length;i++){i
   if(s!==null&&(!flag[i]||i===xs.length-1)){o.push([s,flag[i]?xs[i]:xs[i-1]]);s=null;}}return o;}
 function ax(title,extra){return Object.assign({title:{text:title,font:{size:12,color:'#9fb4e6'}},gridcolor:'rgba(130,170,255,.12)',zerolinecolor:'rgba(130,170,255,.3)',
   linecolor:'rgba(130,170,255,.35)',tickfont:{size:11,color:'#b8c9f2'}},extra||{});}
-function lay(title,o){return Object.assign({title:{text:title,x:.01,font:{size:14,color:'#e8f0ff',family:'Space Grotesk'}},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(6,14,46,.6)',
+function lay(title,o){return Object.assign({title:{text:title,x:.01,font:{size:14,color:'#e8f0ff',family:'Space Grotesk, Inter, system-ui, sans-serif'}},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(6,14,46,.6)',
   font:{family:'Inter,system-ui,sans-serif',color:'#dbe7ff',size:12},margin:{l:60,r:20,t:60,b:50},legend:{orientation:'h',y:1.13,x:0,font:{size:11}},
   hoverlabel:{bgcolor:'#0b1b4d',bordercolor:'#22d3ee',font:{color:'#fff'}}},o);}
 function regShapes(xs,reg){
@@ -804,7 +810,7 @@ function drawCompare(d){
    ${row('Puissance transmise T',rg.p?fmtN(rg.p.T_pct,2)+' %':'—',rc.p?fmtN(rc.p.T_pct,2)+' %':'—')}
    ${row('ROS',rg.p&&rg.p.ros!=null?fmtN(rg.p.ros,3):'—',rc.p&&rc.p.ros!=null?fmtN(rc.p.ros,3):'—')}
    ${row('Qualité du couplage',bd(rg.st),bd(rc.st))}
-   ${row('Bande monomode exploitable (fc₁ → fc suivant)',fmtN(g.band_mono_ghz,2)+' GHz',fmtN(c.band_mono_ghz,2)+' GHz')}
+   ${row('Bande monomode utile (guide 2 propagatif)',fmtN(g.band_mono_ghz,2)+' GHz',fmtN(c.band_mono_ghz,2)+' GHz')}
    ${row('Dont bande à bon couplage (ROS ≤ '+S.rosBon+')',fmtN(g.band_good_ghz,2)+' GHz',fmtN(c.band_good_ghz,2)+' GHz')}
   </table><div class="note" style="margin-top:8px">Fréquence de référence fc₁ = ${fmtN(d.fc_ref_ghz,3)} GHz. Le GOR offre une bande monomode d'une octave (TE₁₀ → TE₂₀), le GOC seulement 1,31 (TE₁₁ → TM₀₁) : sa bande utile est plus étroite.
   Les bandes sont mesurées entre fc₁ et 2·fc₁ (zone monomode des deux guides, guide 2 propagatif).</div>`;
